@@ -1,3 +1,89 @@
+## 0.15.0
+
+### Breaking
+
+* A transaction that calls `0x2::address_alias` throws on build, sign and
+  serialize. Set `restrictedMoveCalls` on the client or per call; `[]` allows
+  all.
+* `SuiCoreClient` adds `restrictedMoveCalls`, `listCheckpoints`,
+  `verifySignature`, `streamCheckpoints`, `streamTransactions` and
+  `streamEvents`. Custom implementations must add them.
+* The personal message and transaction verify helpers are async and take a
+  `client` or `offline: true`. Offline, zkLogin signatures throw and URL-safe
+  base64 is rejected. `verifyZkLoginSignature` is deprecated and needs an
+  `address`.
+* `TransactionResponse.transaction` is a `LedgerTransactionData` with a `kind`
+  for every transaction kind; a piece the SDK does not know reads as
+  `Unknown`. `tryParseTransactionData` is removed.
+* Execution error kinds are PascalCase (`MoveAbort`, `InsufficientGas`) with
+  one `Unknown`. `MoveAbort.cleverError` is a `CleverError`; `cleverErrorRaw`
+  and `MoveAbortLocation.function` are removed.
+* Effects: empty `dependencies`, `changedObjects` and
+  `unchangedConsensusObjects` are `[]`, not null.
+  `UnchangedConsensusObject.version` and `CommandOutput.bcs` are nullable.
+  States use `Cancelled`, `AccumulatorWriteV1`, `None` and `Unknown`. GraphQL
+  returns `commandResults` only when asked.
+* `DynamicFieldEntry` has the upstream shape: `kind`, `fieldId`, `type`,
+  `name`, `valueType`, `value`, `childId`. `objectType` and `objectId` are
+  deprecated. `grpc/types.dart` has a `DynamicField` class: hide it when you
+  import the generated `state_service.pb.dart`.
+* BCS names: `multisigPk` and `pkMap` (the old names still read),
+  `*ObjectInitialSharedVersion`, `congestedObjects`. System transactions and
+  effects decode to named structs. `SuiEffects.EffectsObjectChange` is
+  removed. Bytes are unchanged.
+* Filters: `sender` combines with one other predicate; more throw.
+  `ResolvedTransactionFilter` drops `package`, `module` and `functionTarget`
+  for `function`.
+* `Transaction.from` rejects a shared input without a boolean `mutable`, an
+  epoch outside u64, unknown variants, and a custom intent without
+  `intentResolvers`. It writes object ids in full form.
+* `TransactionExpiration.epoch` is a `BigInt`; `toJson` adds `$kind`.
+* `resolveBalances` replaces `resolveCoinBalance` for `CoinWithBalance`.
+* An untyped pure value throws `ArgumentError`, not `SimulationError`.
+* `GraphQLRequestException`, `SimulationError` and `TransactionError` extend
+  `SuiClientError`; `TransactionError` is no longer const. `SuiGraphQLClient`
+  rejects an endpoint that is not an http(s) URL or a `/` path, and throws
+  `Missing response data` for a missing connection.
+* GraphQL `ListEvents` and `ListCheckpoints` nodes are the `CoreListedEvent`
+  and `CoreCheckpointFields` fragments.
+
+### Changed
+
+* Resumable streams: `streamCheckpoints`, `streamTransactions` and
+  `streamEvents` on both clients. They reconnect and give every item a
+  `resumeToken` that other SDKs can read. Errors are `SuiStreamError`s.
+* `SuiGraphQLClient.subscribe` and `subscribeOperation` over server-sent
+  events, with a `subscriptionUrl` option. They stream on the web too (new
+  dependency: `web`).
+* `listCheckpoints`, `verifySignature`, `getAddressAliases` and
+  `getDynamicField` on both clients.
+* Allowances: `coinWithBalance` and `createBalance` take an `allowance` and
+  spend only from it. `tx.withdrawal` builds a `FundsWithdrawal` from the
+  sender, the sponsor or an allowance.
+* `ObjectCache`, `SerialTransactionExecutor`, `ParallelTransactionExecutor`
+  and `CachingTransactionExecutor`. `Transaction.addBuildPlugin` and
+  `addSerializationPlugin`.
+* `TransactionFilter` takes `affectedAddress` and `affectedObject`.
+  `emitModule` and `eventType` accept a package-only prefix.
+* `parseTransactionBcs` decodes every transaction kind.
+* `findRestrictedMoveCalls`, `validateRestrictedMoveCalls`,
+  `BuildOptions.intentNames`, `RetryReason`, `PackageUpgradeErrorDetail.digest`.
+* `TransactionResponse.sender` is always set; system transactions report
+  `0x0`.
+* Regenerated gRPC bindings and the GraphQL schema.
+
+### Fixed
+
+* GraphQL page cursors match gRPC: null on an empty page, the last item on a
+  final page.
+* GraphQL fills `cleverError.errorCode`, reports `0x0` as the sender of system
+  transaction events, and does not retry a malformed JSON body.
+* A failure without an error reads as `Unknown` on both transports.
+* `listEvents` throws when the node omits a required event field.
+* gRPC: `events` is `[]` for a transaction without any, an empty cursor is no
+  cursor, `getCoinMetadata` returns null on any error, and a shared input
+  keeps `NonExclusiveWrite`.
+
 ## 0.14.1
 
 ### Changed
