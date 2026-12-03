@@ -61,7 +61,8 @@ abstract interface class SuiCoreClient {
     String coinType = '0x2::sui::SUI',
   });
 
-  /// Coin metadata for [coinType], or null when unregistered.
+  /// Coin metadata for [coinType], or null when unregistered. Throws when the
+  /// read fails.
   Future<CoinMetadata?> getCoinMetadata(String coinType);
 
   /// Aggregate balances for every coin type [address] holds, paged through to

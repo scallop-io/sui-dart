@@ -357,8 +357,9 @@ class GrpcCoreClient implements SuiCoreClient {
       response = await _client.stateService.getCoinInfo(
         GetCoinInfoRequest(coinType: normalizedCoinType),
       );
-    } catch (_) {
-      return null;
+    } on GrpcError catch (error) {
+      if (error.code == StatusCode.notFound) return null;
+      rethrow;
     }
 
     if (!response.hasMetadata()) return null;

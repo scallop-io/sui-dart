@@ -246,7 +246,15 @@ void main() {
     expect(ledger.lastList!.options.hasAfter(), isFalse);
   });
 
-  test('coin metadata is null on any lookup error', () async {
-    expect(await client.getCoinMetadata('0x2::sui::SUI'), isNull);
-  });
+  test(
+    'a failed coin metadata read throws, never reads as unregistered',
+    () async {
+      await expectLater(
+        client.getCoinMetadata('0x2::sui::SUI'),
+        throwsA(
+          isA<GrpcError>().having((e) => e.code, 'code', StatusCode.internal),
+        ),
+      );
+    },
+  );
 }
