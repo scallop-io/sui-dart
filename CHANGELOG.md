@@ -1,3 +1,10 @@
+## 0.15.1
+
+### Fixed
+
+* gRPC `getCoinMetadata` returns null only for a coin type with no metadata.
+  A failed read throws, as on GraphQL.
+
 ## 0.15.0
 
 ### Breaking
