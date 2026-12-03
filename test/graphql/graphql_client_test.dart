@@ -657,6 +657,10 @@ void main() {
               'startCursor': 'page-start',
               'endCursor': 'page-end',
             },
+            'edges': [
+              {'cursor': 'c-D1'},
+              {'cursor': 'c-D2'},
+            ],
             'nodes': [
               {
                 'digest': 'D1',
@@ -693,7 +697,7 @@ void main() {
     expect(page.data.last.status.success, isFalse);
     expect(page.hasNextPage, isTrue);
     expect(page.nextCursor, 'page-end');
-    expect(page.startCursor, 'page-start');
+    expect(page.startCursor, 'c-D1');
   });
 
   test('listTransactions reads back for a descending page', () async {
@@ -710,6 +714,10 @@ void main() {
               'startCursor': 'page-start',
               'endCursor': 'page-end',
             },
+            'edges': [
+              {'cursor': 'c-older'},
+              {'cursor': 'c-newer'},
+            ],
             'nodes': [
               {
                 'digest': 'older',
@@ -737,7 +745,50 @@ void main() {
     expect(page.data.map((tx) => tx.digest), ['newer', 'older']);
     expect(page.hasNextPage, isTrue);
     expect(page.nextCursor, 'page-start');
-    expect(page.startCursor, 'page-end');
+    expect(page.startCursor, 'c-newer');
+  });
+
+  test('GraphQL page cursors match gRPC at the end of the list', () async {
+    var nodes = <Map<String, dynamic>>[];
+    final adapter = _MockAdapter(
+      (_) => {
+        'data': {
+          'transactions': {
+            'pageInfo': {
+              'hasNextPage': false,
+              'hasPreviousPage': true,
+              'startCursor': 'server-start',
+              'endCursor': 'server-end',
+            },
+            'edges': [
+              for (final node in nodes) {'cursor': 'c-${node['digest']}'},
+            ],
+            'nodes': nodes,
+          },
+        },
+      },
+    );
+    final client = SuiGraphQLClient(
+      endpoint: 'https://example.test/graphql',
+      dio: _dioWith(adapter),
+    );
+
+    final empty = await client.listTransactions();
+    expect(empty.hasNextPage, isFalse);
+    expect(empty.nextCursor, isNull);
+    expect(empty.startCursor, isNull);
+
+    nodes = [
+      {
+        'digest': 'D1',
+        'signatures': [],
+        'effects': {'status': 'SUCCESS', 'timestamp': null},
+      },
+    ];
+    final last = await client.listTransactions();
+    expect(last.hasNextPage, isFalse);
+    expect(last.nextCursor, 'c-D1');
+    expect(last.startCursor, 'c-D1');
   });
 
   test('listEvents maps event entries', () async {
@@ -752,6 +803,9 @@ void main() {
               'startCursor': 'e-start',
               'endCursor': 'e-end',
             },
+            'edges': [
+              {'cursor': 'e-1'},
+            ],
             'nodes': [
               {
                 'sequenceNumber': 3,
@@ -805,10 +859,12 @@ void main() {
         'data': {
           'events': {
             'pageInfo': {'hasNextPage': false, 'hasPreviousPage': false},
+            'edges': [],
             'nodes': [],
           },
           'transactions': {
             'pageInfo': {'hasNextPage': false, 'hasPreviousPage': false},
+            'edges': [],
             'nodes': [],
           },
         },
@@ -841,16 +897,66 @@ void main() {
     expect(adapter.lastBody!['variables']['filter'], {'function': _pkg});
   });
 
-  test('an event filter takes one predicate', () {
+  test('filter predicates are ANDed as in TS', () async {
+    final adapter = _MockAdapter(
+      (_) => {
+        'data': {
+          'events': {
+            'pageInfo': {'hasNextPage': false, 'hasPreviousPage': false},
+            'edges': [],
+            'nodes': [],
+          },
+          'transactions': {
+            'pageInfo': {'hasNextPage': false, 'hasPreviousPage': false},
+            'edges': [],
+            'nodes': [],
+          },
+        },
+      },
+    );
     final client = SuiGraphQLClient(
       endpoint: 'https://example.test/graphql',
-      dio: _dioWith(_MockAdapter((_) => {'data': <String, dynamic>{}})),
+      dio: _dioWith(adapter),
+    );
+
+    await client.listTransactions(
+      filter: const TransactionFilter(sender: '0x1', affectedObject: '0x2'),
+    );
+    expect(adapter.lastBody!['variables']['filter'], {
+      'sentAddress': normalizeSuiAddress('0x1'),
+      'affectedObject': normalizeSuiAddress('0x2'),
+    });
+
+    await client.listEvents(
+      filter: const EventFilter(sender: '0x1', eventType: '0xab::coin::Coin'),
+    );
+    expect(adapter.lastBody!['variables']['filter'], {
+      'sender': normalizeSuiAddress('0x1'),
+      'type': '${normalizeSuiAddress('0xab')}::coin::Coin',
+    });
+
+    await client.listEvents(filter: const EventFilter(emitModule: '0xab'));
+    expect(adapter.lastBody!['variables']['filter'], {'module': _pkg});
+
+    expect(
+      () => client.listTransactions(
+        filter: const TransactionFilter(
+          affectedAddress: '0x1',
+          function: '0x2',
+        ),
+      ),
+      throwsArgumentError,
     );
     expect(
       () => client.listEvents(
-        filter: const EventFilter(sender: '0x1', eventType: '0xab::coin::X'),
+        filter: const EventFilter(emitModule: '0x2::m', eventType: '0x2::m::E'),
       ),
-      throwsA(isA<ArgumentError>()),
+      throwsArgumentError,
+    );
+    expect(
+      () =>
+          client.listEvents(filter: const EventFilter(emitModule: '0x2::m::f')),
+      throwsArgumentError,
     );
   });
 
@@ -1178,7 +1284,38 @@ void main() {
       '0xabc',
       includeValue: true,
     );
-    expect(withValue.data.single.value, Uint8List.fromList([1]));
+    expect(withValue.data.single.value!.bcs, Uint8List.fromList([1]));
+  });
+
+  test('a dynamic field with no value has an undefined value type', () async {
+    final adapter = _MockAdapter(
+      (_) => {
+        'data': {
+          'address': {
+            'dynamicFields': {
+              'pageInfo': {'hasNextPage': false, 'endCursor': null},
+              'nodes': [
+                {
+                  'address': '0x1',
+                  'name': {
+                    'type': {'repr': 'u64'},
+                    'bcs': 'Bw==',
+                  },
+                  'value': null,
+                },
+              ],
+            },
+          },
+        },
+      },
+    );
+    final client = SuiGraphQLClient(
+      endpoint: 'https://example.test/graphql',
+      dio: _dioWith(adapter),
+    );
+
+    final field = (await client.getDynamicFields('0xabc')).data.single;
+    expect(field.type, endsWith('::dynamic_field::Field<u64,undefined>'));
   });
 
   test('protocol config maps attributes and feature flags', () async {
@@ -1211,12 +1348,149 @@ void main() {
     expect(config.featureFlags['enable_coin_registry'], isTrue);
   });
 
+  test('transaction events: 0x0 sender, required module', () async {
+    Map<String, dynamic> reply(Map<String, dynamic>? module) => {
+      'data': {
+        'transaction': {
+          'digest': 'D',
+          'signatures': [],
+          'effects': {
+            'status': 'SUCCESS',
+            'timestamp': null,
+            'events': {
+              'pageInfo': {'hasNextPage': false, 'endCursor': null},
+              'nodes': [
+                {
+                  'sender': null,
+                  'transactionModule': module,
+                  'contents': {
+                    'type': {'repr': '0x3::validator::E'},
+                    'json': {},
+                    'bcs': '',
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
+    };
+    SuiGraphQLClient client(Map<String, dynamic>? module) => SuiGraphQLClient(
+      endpoint: 'https://example.test/graphql',
+      dio: _dioWith(_MockAdapter((_) => reply(module))),
+    );
+    const include = TransactionIncludeOptions(events: true);
+    final tx = await client({
+      'name': 'validator',
+      'package': {'address': '0x3'},
+    }).getTransaction('D', include: include);
+    expect(tx.events!.single.sender, normalizeSuiAddress('0x0'));
+    expect(tx.events!.single.packageId, normalizeSuiAddress('0x3'));
+
+    await expectLater(
+      client(null).getTransaction('D', include: include),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          'Transaction response is missing expected event fields',
+        ),
+      ),
+    );
+  });
+
+  test('a missing connection is missing data, not an empty page', () async {
+    final client = SuiGraphQLClient(
+      endpoint: 'https://example.test/graphql',
+      dio: _dioWith(
+        _MockAdapter(
+          (_) => {
+            'data': {'transactions': null, 'events': null, 'checkpoints': null},
+          },
+        ),
+      ),
+    );
+    final calls = <Future<Object?> Function()>[
+      () => client.listTransactions(),
+      () => client.listEvents(),
+      () => client.listCheckpoints(),
+    ];
+    for (final call in calls) {
+      await expectLater(
+        call(),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            'Missing response data',
+          ),
+        ),
+      );
+    }
+  });
+
+  test(
+    'simulate without a transaction fails; outputs only when asked',
+    () async {
+      var simulation = <String, dynamic>{};
+      final adapter = _MockAdapter(
+        (_) => {
+          'data': {'simulateTransaction': simulation},
+        },
+      );
+      final client = SuiGraphQLClient(
+        endpoint: 'https://example.test/graphql',
+        dio: _dioWith(adapter),
+      );
+      final tx = Transaction()..setSender('0x1');
+      await expectLater(client.simulateTransaction(tx), throwsStateError);
+
+      simulation = {
+        'effects': {
+          'transaction': {
+            'digest': 'D',
+            'signatures': [],
+            'effects': {'status': 'FAILURE', 'timestamp': null},
+          },
+        },
+        'outputs': [
+          {
+            'returnValues': [
+              {'value': null},
+            ],
+            'mutatedReferences': [],
+          },
+        ],
+      };
+      final plain = await client.simulateTransaction(tx);
+      expect(adapter.lastBody!['variables']['includeCommandResults'], isNull);
+      expect(plain.commandResults, isNull);
+      expect(plain.status.error!.message, 'Transaction failed');
+      expect(plain.status.error!.kind, 'Unknown');
+      final asked = await client.simulateTransaction(
+        tx,
+        include: const TransactionIncludeOptions(commandResults: true),
+      );
+      expect(asked.commandResults!.single.returnValues.single.bcs, isNull);
+    },
+  );
+
   test(
     'simulate requests gas selection only for an empty gas payment',
     () async {
       final adapter = _MockAdapter(
         (_) => {
-          'data': {'simulateTransaction': <String, dynamic>{}},
+          'data': {
+            'simulateTransaction': {
+              'effects': {
+                'transaction': {
+                  'digest': 'D',
+                  'signatures': [],
+                  'effects': {'status': 'SUCCESS', 'timestamp': null},
+                },
+              },
+            },
+          },
         },
       );
       final client = SuiGraphQLClient(
@@ -1413,7 +1687,7 @@ void main() {
     final error = result.status.error!;
     expect(result.digest, 'Sim2');
     expect(result.status.success, isFalse);
-    expect(error.kind, 'MOVE_ABORT');
+    expect(error.kind, 'MoveAbort');
     expect(error.command, 0);
     expect(
       error.message,
@@ -1509,9 +1783,213 @@ void main() {
           isA<SimulationError>().having(
             (e) => e.executionError?.kind,
             'kind',
-            'MOVE_ABORT',
+            'MoveAbort',
           ),
         ),
+      );
+    });
+  });
+
+  group('3.0 parity', () {
+    SuiGraphQLClient clientFor(Map<String, dynamic> Function(Map body) reply) =>
+        SuiGraphQLClient(
+          endpoint: 'https://example.test/graphql',
+          dio: _dioWith(_MockAdapter((body) => reply(body))),
+        );
+
+    test('a clever abort reports its error code and line', () async {
+      Map<String, dynamic> tx(String abortCode, int? line) => {
+        'data': {
+          'transaction': {
+            'digest': 'D',
+            'signatures': [],
+            'effects': {
+              'status': 'FAILURE',
+              'timestamp': null,
+              'executionError': {
+                'message': 'MoveAbort',
+                'abortCode': abortCode,
+                'sourceLineNumber': line,
+                'identifier': line == null ? null : 'EBad',
+                'module': {
+                  'name': 'm',
+                  'package': {'address': '0x2'},
+                },
+              },
+            },
+          },
+        },
+      };
+
+      var reply = tx('3', 12);
+      final client = clientFor((_) => reply);
+      var abort =
+          ((await client.getTransaction('D')).status.error!.detail
+                  as AbortDetail)
+              .abort;
+      expect(abort.cleverError!.errorCode, 3);
+      expect(abort.cleverError!.lineNumber, 12);
+      expect(abort.cleverError!.constantName, 'EBad');
+
+      reply = tx('9223372036854775808', 12);
+      abort =
+          ((await client.getTransaction('D')).status.error!.detail
+                  as AbortDetail)
+              .abort;
+      expect(abort.cleverError!.errorCode, isNull);
+      expect(abort.cleverError!.lineNumber, 12);
+
+      reply = tx('3', null);
+      abort =
+          ((await client.getTransaction('D')).status.error!.detail
+                  as AbortDetail)
+              .abort;
+      expect(abort.cleverError, isNull);
+    });
+
+    test('a transaction has a sender; system ones report 0x0', () async {
+      Map<String, dynamic>? sender = {'address': '0x7'};
+      final client = clientFor(
+        (_) => {
+          'data': {
+            'transaction': {
+              'digest': 'D',
+              'sender': sender,
+              'signatures': [],
+              'effects': {'status': 'SUCCESS', 'timestamp': null},
+            },
+          },
+        },
+      );
+      expect(
+        (await client.getTransaction('D')).sender,
+        normalizeSuiAddress('0x7'),
+      );
+      sender = null;
+      expect(
+        (await client.getTransaction('D')).sender,
+        normalizeSuiAddress('0x0'),
+      );
+    });
+
+    test('listCheckpoints reads checkpoint summaries', () async {
+      Map? variables;
+      final client = clientFor((body) {
+        variables = body['variables'] as Map;
+        return {
+          'data': {
+            'checkpoints': {
+              'pageInfo': {
+                'hasNextPage': true,
+                'hasPreviousPage': false,
+                'startCursor': 's',
+                'endCursor': 'e',
+              },
+              'edges': [
+                {
+                  'cursor': 'c10',
+                  'node': {
+                    'sequenceNumber': 10,
+                    'digest': 'dig',
+                    'timestamp': '1970-01-01T00:00:01.500Z',
+                    'epoch': {'epochId': 2},
+                  },
+                },
+              ],
+            },
+          },
+        };
+      });
+
+      final page = await client.listCheckpoints(
+        limit: 1,
+        startCheckpoint: 10,
+        endCheckpoint: 20,
+      );
+      expect(variables, {
+        'filter': {'afterCheckpoint': 9, 'beforeCheckpoint': 20},
+        'first': 1,
+      });
+      final cp = page.data.single;
+      expect(cp.sequenceNumber, '10');
+      expect(cp.timestampMs, '1500');
+      expect(cp.epoch, '2');
+      expect(page.hasNextPage, isTrue);
+      expect(page.nextCursor, 'e');
+      expect(page.startCursor, 'c10');
+    });
+
+    test('verifySignature maps bad user input to invalid', () async {
+      Map? variables;
+      var errors = <Map<String, dynamic>>[];
+      final client = clientFor((body) {
+        variables = body['variables'] as Map;
+        return {
+          'data': {
+            'verifySignature': errors.isEmpty ? {'success': true} : null,
+          },
+          'errors': errors,
+        };
+      });
+
+      final ok = await client.verifySignature(
+        'AQI=',
+        address: '0x5',
+        transaction: Uint8List.fromList([9]),
+      );
+      expect(ok.isValid, isTrue);
+      expect(variables, {
+        'message': 'CQ==',
+        'signature': 'AQI=',
+        'intentScope': 'TRANSACTION_DATA',
+        'author': normalizeSuiAddress('0x5'),
+        'checkAddressAliases': true,
+      });
+
+      errors = [
+        {
+          'message': 'not an alias',
+          'path': ['verifySignature'],
+          'extensions': {'code': 'BAD_USER_INPUT'},
+        },
+      ];
+      final bad = await client.verifySignature(
+        'AQI=',
+        address: '0x5',
+        personalMessage: 'hi',
+      );
+      expect(bad.isValid, isFalse);
+      expect(bad.reason, 'not an alias');
+    });
+
+    test('offline verification refuses zkLogin signatures', () async {
+      final inner = Ed25519Keypair().signPersonalMessage(Uint8List(1));
+      final zk = getZkLoginSignature(
+        ZkLoginSignature(
+          inputs: ZkLoginSignatureInputs(
+            proofPoints: ProofPoints(
+              a: ['1', '2', '1'],
+              b: [
+                ['1', '2'],
+                ['3', '4'],
+                ['1', '0'],
+              ],
+              c: ['1', '2', '1'],
+            ),
+            issBase64Details: Claim(
+              value: 'yJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLC',
+              indexMod4: 1,
+            ),
+            headerBase64: 'eyJhbGciOiJSUzI1NiJ9',
+            addressSeed: '1',
+          ),
+          maxEpoch: 1,
+          userSignature: base64Decode(inner.signature),
+        ),
+      );
+      await expectLater(
+        isValidPersonalMessageSignature('hi', zk, offline: true),
+        throwsStateError,
       );
     });
   });

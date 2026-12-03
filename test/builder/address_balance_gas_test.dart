@@ -13,6 +13,9 @@ const _fooType =
 
 class _AddressBalanceOnly implements SuiCoreClient {
   @override
+  List<String> get restrictedMoveCalls => DEFAULT_RESTRICTED_MOVE_CALLS;
+
+  @override
   TransactionPlugin resolveTransactionPlugin() => simulationResolvePlugin(this);
 
   @override

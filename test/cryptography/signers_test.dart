@@ -150,7 +150,7 @@ void main() {
       );
     });
 
-    test('combines partial signatures that verify', () {
+    test('combines partial signatures that verify', () async {
       final signer = MultiSigSigner(pk, [kp1, kp2]);
       final txBytes = Uint8List.fromList([1, 2, 3, 4]);
       final sig = signer.signTransaction(txBytes).signature;
@@ -158,7 +158,10 @@ void main() {
       final parsed = parseSerializedSignature(sig);
       expect(parsed.signatureScheme, SignatureScheme.MultiSig);
       expect(parsed.multisig!.sigs.length, 2);
-      expect(isValidTransactionSignature(txBytes, sig), true);
+      expect(
+        await isValidTransactionSignature(txBytes, sig, offline: true),
+        true,
+      );
     });
 
     test('rejects duplicate signers', () {

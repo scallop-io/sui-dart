@@ -79,7 +79,7 @@ void main() {
     );
   });
 
-  test('verifies a signature from the reference signer', () {
+  test('verifies a signature from the reference signer', () async {
     final vector = jsonDecode(
       File('test/cryptography/mldsa65_vectors.json').readAsStringSync(),
     );
@@ -93,7 +93,11 @@ void main() {
       isTrue,
     );
     expect(
-      verifyPersonalMessageSignature(msg, vector['signature']).toSuiAddress(),
+      (await verifyPersonalMessageSignature(
+        msg,
+        vector['signature'],
+        offline: true,
+      )).toSuiAddress(),
       vector['address'],
     );
   });
@@ -112,16 +116,17 @@ void main() {
     expect(publicKey.verify(message, first.sublist(1)), isFalse);
   });
 
-  test('personal message round trip', () {
+  test('personal message round trip', () async {
     final keypair = MLDSA65Keypair.fromSecretKey(seed);
     final signature = keypair.signPersonalMessage(message).signature;
     expect(base64Decode(signature)[0], 0x07);
     expect(
-      verifyPersonalMessageSignature(
+      (await verifyPersonalMessageSignature(
         message,
         signature,
+        offline: true,
         address: address,
-      ).toSuiAddress(),
+      )).toSuiAddress(),
       address,
     );
   });
@@ -183,7 +188,7 @@ void main() {
     }
   });
 
-  test('multisig with Ed25519 and ML-DSA-65 members', () {
+  test('multisig with Ed25519 and ML-DSA-65 members', () async {
     final ed = Ed25519Keypair.fromSecretKey(Uint8List(32)..fillRange(0, 32, 1));
     final pq = MLDSA65Keypair.fromSecretKey(seed);
     final multisigKey = MultiSigPublicKey.fromPublicKeys(
@@ -209,11 +214,12 @@ void main() {
       multisigKey.toSuiAddress(),
     );
     expect(
-      verifyPersonalMessageSignature(
+      (await verifyPersonalMessageSignature(
         message,
         multisig,
+        offline: true,
         address: multisigKey.toSuiAddress(),
-      ).toSuiAddress(),
+      )).toSuiAddress(),
       multisigKey.toSuiAddress(),
     );
   });

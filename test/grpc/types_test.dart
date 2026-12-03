@@ -237,7 +237,7 @@ void main() {
     });
 
     test('TransactionError reports the digest it looked up', () {
-      const error = TransactionError(TransactionErrorReason.notFound, '0xdead');
+      final error = TransactionError(TransactionErrorReason.notFound, '0xdead');
       expect(error, isA<Exception>());
       expect(error.message, 'Transaction 0xdead not found');
       expect(error.toString(), contains('0xdead'));
@@ -497,10 +497,10 @@ void main() {
     test('creates error without detail', () {
       const error = ExecutionError(
         message: 'Something failed',
-        kind: 'MOVE_ABORT',
+        kind: 'MoveAbort',
       );
       expect(error.message, 'Something failed');
-      expect(error.kind, 'MOVE_ABORT');
+      expect(error.kind, 'MoveAbort');
       expect(error.command, isNull);
       expect(error.detail, isNull);
     });
@@ -508,7 +508,7 @@ void main() {
     test('creates error with command and abort detail', () {
       const error = ExecutionError(
         message: 'Move abort',
-        kind: 'MOVE_ABORT',
+        kind: 'MoveAbort',
         command: 0,
         detail: AbortDetail(
           MoveAbort(
@@ -516,7 +516,6 @@ void main() {
             location: MoveAbortLocation(
               package: '0x2',
               module: 'coin',
-              function: 3,
               instruction: 10,
               functionName: 'transfer',
             ),
@@ -571,7 +570,6 @@ void main() {
       expect(abort.abortCode, '42');
       expect(abort.location, isNull);
       expect(abort.cleverError, isNull);
-      expect(abort.cleverErrorRaw, isNull);
     });
 
     test('creates with location and clever error', () {
@@ -580,16 +578,14 @@ void main() {
         location: MoveAbortLocation(
           package: '0x2',
           module: 'transfer',
-          function: 0,
           instruction: 5,
           functionName: 'do_transfer',
         ),
-        cleverError: 'EInsufficientBalance',
+        cleverError: CleverError(constantName: 'EInsufficientBalance'),
       );
       expect(abort.location!.module, 'transfer');
-      expect(abort.location!.function, 0);
       expect(abort.location!.instruction, 5);
-      expect(abort.cleverError, 'EInsufficientBalance');
+      expect(abort.cleverError!.constantName, 'EInsufficientBalance');
     });
   });
 
@@ -663,15 +659,17 @@ void main() {
   group('DynamicFieldEntry', () {
     test('creates with all fields', () {
       final entry = DynamicFieldEntry(
+        kind: 'DynamicObject',
+        fieldId: '0xfield',
+        type: dynamicFieldType('DynamicObject', 'u64', '0x2::coin::Coin'),
         name: DynamicFieldName(type: 'u64', bcs: Uint8List.fromList([1, 2])),
-        objectType: '0x2::coin::Coin<0x2::sui::SUI>',
-        objectId: '0xchild',
-        type: 'DynamicField',
+        valueType: '0x2::coin::Coin<0x2::sui::SUI>',
+        childId: '0xchild',
       );
       expect(entry.name.type, 'u64');
       expect(entry.name.bcs!.length, 2);
-      expect(entry.objectType, '0x2::coin::Coin<0x2::sui::SUI>');
-      expect(entry.type, 'DynamicField');
+      expect(entry.valueType, '0x2::coin::Coin<0x2::sui::SUI>');
+      expect(entry.kind, 'DynamicObject');
     });
 
     test('DynamicFieldName allows null type and bcs', () {
@@ -867,8 +865,8 @@ void main() {
         ],
       );
       expect(result.returnValues.length, 2);
-      expect(result.returnValues[0].bcs.length, 3);
-      expect(result.returnValues[1].bcs.length, 2);
+      expect(result.returnValues[0].bcs!.length, 3);
+      expect(result.returnValues[1].bcs!.length, 2);
       expect(result.mutatedReferences.length, 1);
     });
   });
@@ -920,7 +918,7 @@ void main() {
     test('creates failed status with error', () {
       const status = ExecutionStatus(
         success: false,
-        error: ExecutionError(message: 'Execution failed', kind: 'MOVE_ABORT'),
+        error: ExecutionError(message: 'Execution failed', kind: 'MoveAbort'),
       );
       expect(status.success, false);
       expect(status.error!.message, 'Execution failed');

@@ -15,6 +15,17 @@ import 'package:sui_dart/grpc/types.dart'
 import 'package:sui_dart/sui.dart' hide ExecutionStatus;
 
 void main() {
+  test(
+    'a per-build restrictedMoveCalls reaches the resolver simulation',
+    () async {
+      final tx = Transaction()
+        ..setSender('0x1')
+        ..moveCall('0x2::address_alias::add', arguments: [Uint8List(1)]);
+      await tx.build(
+        BuildOptions(client: _StubCoreClient(), restrictedMoveCalls: []),
+      );
+    },
+  );
   test('can construct and serialize an empty transaction', () {
     final tx = Transaction();
     expect(() => tx.serialize(), returnsNormally);
@@ -258,7 +269,7 @@ void main() {
 
       await tx.build(BuildOptions(client: _StubCoreClient()));
 
-      expect(tx.getData().expiration!.epoch, 7);
+      expect(tx.getData().expiration!.epoch, BigInt.from(7));
       expect(tx.getData().expiration!.validDuring, isNull);
     });
 
@@ -351,7 +362,7 @@ void main() {
         throwsA(
           isA<SimulationError>()
               .having((e) => e.message, 'message', contains('MoveAbort 7'))
-              .having((e) => e.executionError?.kind, 'kind', 'MOVE_ABORT'),
+              .having((e) => e.executionError?.kind, 'kind', 'MoveAbort'),
         ),
       );
     });
@@ -368,7 +379,10 @@ void main() {
 
         // None counts as set, so nothing asks the node for a window
         await tx.build();
-        expect(tx.getData().expiration!.toJson(), {'None': true});
+        expect(tx.getData().expiration!.toJson(), {
+          r'$kind': 'None',
+          'None': true,
+        });
       },
     );
 
@@ -465,6 +479,72 @@ void main() {
       expect(expiration.hasEpoch(), isFalse);
     });
   });
+
+  group('error text', () {
+    Map<String, dynamic> json() =>
+        jsonDecode(setup().toJson()) as Map<String, dynamic>;
+    Matcher says(String text) =>
+        throwsA(predicate((e) => '$e'.endsWith(text), text));
+
+    test('a custom intent needs its resolver when restored', () async {
+      final data = json()
+        ..['commands'] = [
+          {
+            r'$Intent': {'name': 'Foo', 'inputs': {}, 'data': {}},
+          },
+        ];
+      expect(
+        () => Transaction.from(jsonEncode(data)),
+        says('or call `prepareForSerialization` before copying.'),
+      );
+      final tx = Transaction.from(
+        jsonEncode(data),
+        intentResolvers: {
+          'Foo': (data, options, next) async {
+            data.replaceCommand(0, []);
+            await next();
+          },
+        },
+      );
+      await tx.build();
+    });
+
+    test('a bad gas budget', () {
+      final data = json()..['gasData']['budget'] = 'abc';
+      expect(() => Transaction.from(jsonEncode(data)), says('Invalid u64'));
+    });
+
+    test('an unknown withdrawal source', () {
+      final data = json()
+        ..['inputs'] = [
+          {
+            'FundsWithdrawal': {
+              'reservation': {'MaxAmountU64': '1'},
+              'typeArg': {'Balance': '0x2::sui::SUI'},
+              'withdrawFrom': {'Other': true},
+            },
+          },
+        ];
+      expect(
+        () => Transaction.from(jsonEncode(data)),
+        says(
+          'Unsupported enum variant "Other". Expected one of: '
+          '"Sender", "Sponsor", "SenderAllowance".',
+        ),
+      );
+    });
+
+    test('a build that needs a client', () {
+      final tx = Transaction()..setSender('0x2');
+      expect(
+        tx.build,
+        says(
+          'No sui client passed to Transaction#build, but transaction data '
+          'was not sufficient to build offline.',
+        ),
+      );
+    });
+  });
 }
 
 Map<String, dynamic> _window() => {
@@ -485,6 +565,9 @@ TransactionExpiration _validity({List<int> proposers = const [0, 2, 5]}) =>
     );
 
 class _StubCoreClient implements SuiCoreClient {
+  @override
+  List<String> get restrictedMoveCalls => DEFAULT_RESTRICTED_MOVE_CALLS;
+
   @override
   TransactionPlugin resolveTransactionPlugin() => simulationResolvePlugin(this);
 
@@ -535,7 +618,7 @@ class _StubCoreClient implements SuiCoreClient {
       status: fail
           ? const ExecutionStatus(
               success: false,
-              error: ExecutionError(message: 'MoveAbort 7', kind: 'MOVE_ABORT'),
+              error: ExecutionError(message: 'MoveAbort 7', kind: 'MoveAbort'),
             )
           : const ExecutionStatus(success: true),
       bcs: resolved.build(),

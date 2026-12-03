@@ -61,7 +61,11 @@ void main() {
     expect(signer.calls, 1);
     final bytes = base64Decode(signed.bytes);
     expect(
-      verifyTransactionSignature(bytes, signed.signature).toSuiAddress(),
+      (await verifyTransactionSignature(
+        bytes,
+        signed.signature,
+        offline: true,
+      )).toSuiAddress(),
       address,
     );
     // Ed25519 is deterministic, so the plain keypair signs the same bytes.
@@ -73,12 +77,31 @@ void main() {
     final message = Uint8List.fromList(utf8.encode('hello'));
     final signed = await _SlowSigner(keypair).signPersonalMessage(message);
     expect(
-      isValidPersonalMessageSignature(
+      await isValidPersonalMessageSignature(
         message,
         signed.signature,
+        offline: true,
         address: address,
       ),
       isTrue,
+    );
+    // unpadded and with whitespace, as atob reads it
+    expect(
+      await isValidPersonalMessageSignature(
+        message,
+        ' ${signed.signature.replaceAll('=', '')}\n',
+        offline: true,
+        address: address,
+      ),
+      isTrue,
+    );
+    expect(
+      await isValidPersonalMessageSignature(
+        message,
+        signed.signature.replaceAll('+', '-').replaceAll('/', '_'),
+        offline: true,
+      ),
+      signed.signature.contains(RegExp('[+/]')) ? isFalse : isTrue,
     );
   });
 

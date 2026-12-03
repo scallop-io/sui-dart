@@ -140,7 +140,7 @@ void main() {
         final bytes = SuiBcs.MultiSig.serialize({
           "sigs": compressedSignatures,
           "bitmap": 5,
-          "multisig_pk": SuiBcs.MultiSigPublicKey.parse(
+          "multisigPk": SuiBcs.MultiSigPublicKey.parse(
             multiSigPublicKey.toRawBytes(),
           ),
         }).toBytes();

@@ -590,7 +590,7 @@ void main() {
         );
         expect(decoded["bitmap"], 3);
         expect(
-          decoded["multisig_pk"],
+          decoded["multisigPk"],
           SuiBcs.MultiSigPublicKey.parse(multiSigPublicKey.toRawBytes()),
         );
         expect(decoded["sigs"], [

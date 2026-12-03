@@ -6,6 +6,9 @@ import 'package:test/test.dart';
 
 /// Found on call [foundOn] (never if null).
 class _Node implements SuiCoreClient {
+  @override
+  List<String> get restrictedMoveCalls => DEFAULT_RESTRICTED_MOVE_CALLS;
+
   _Node({this.foundOn, this.hang = false});
 
   final int? foundOn;

@@ -103,7 +103,10 @@ void main() {
       final signer = await PasskeyKeypair.getPasskeyInstance(provider);
       final result = await signer.signTransaction(tx);
 
-      expect(isValidTransactionSignature(tx, result.signature), isTrue);
+      expect(
+        await isValidTransactionSignature(tx, result.signature, offline: true),
+        isTrue,
+      );
       expect(
         signer.getPublicKey().verifyTransaction(tx, result.signature),
         isTrue,
@@ -117,7 +120,14 @@ void main() {
     test('signs a personal message that verifies', () async {
       final signer = await PasskeyKeypair.getPasskeyInstance(provider);
       final result = await signer.signPersonalMessage(msg);
-      expect(isValidPersonalMessageSignature(msg, result.signature), isTrue);
+      expect(
+        await isValidPersonalMessageSignature(
+          msg,
+          result.signature,
+          offline: true,
+        ),
+        isTrue,
+      );
     });
 
     test('signAndRecover + findCommonPublicKey identifies the key', () async {

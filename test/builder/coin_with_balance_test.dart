@@ -27,6 +27,9 @@ CoinData _coin(String id, String balance, [String type = _fooType]) {
 /// Returns coins from a fixed pool; no network.
 class _FakeClient implements SuiCoreClient {
   @override
+  List<String> get restrictedMoveCalls => DEFAULT_RESTRICTED_MOVE_CALLS;
+
+  @override
   TransactionPlugin resolveTransactionPlugin() => simulationResolvePlugin(this);
 
   final List<CoinData> pool;
@@ -328,7 +331,7 @@ void main() {
       final before = original.getData().commands!.length;
 
       final copy = Transaction(original);
-      copy.addIntentResolver(COIN_WITH_BALANCE, resolveCoinBalance);
+      copy.addIntentResolver(COIN_WITH_BALANCE, resolveBalances);
       await _resolve(copy, pool);
       copy.moveCall('0x2::foo::bar');
 
