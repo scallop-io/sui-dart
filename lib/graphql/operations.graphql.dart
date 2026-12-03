@@ -6,19 +6,29 @@ import 'schema.graphql.dart';
 class Fragment$CoreTransactionFields {
   Fragment$CoreTransactionFields({
     required this.digest,
+    this.sender,
     this.transactionBcs,
+    this.transactionJson,
     required this.signatures,
     this.effects,
   });
 
   factory Fragment$CoreTransactionFields.fromJson(Map<String, dynamic> json) {
     final l$digest = json['digest'];
+    final l$sender = json['sender'];
     final l$transactionBcs = json['transactionBcs'];
+    final l$transactionJson = json['transactionJson'];
     final l$signatures = json['signatures'];
     final l$effects = json['effects'];
     return Fragment$CoreTransactionFields(
       digest: (l$digest as String),
+      sender: l$sender == null
+          ? null
+          : Fragment$CoreTransactionFields$sender.fromJson(
+              (l$sender as Map<String, dynamic>),
+            ),
       transactionBcs: (l$transactionBcs as String?),
+      transactionJson: (l$transactionJson as Map<String, dynamic>?),
       signatures: (l$signatures as List<dynamic>)
           .map(
             (e) => Fragment$CoreTransactionFields$signatures.fromJson(
@@ -36,7 +46,11 @@ class Fragment$CoreTransactionFields {
 
   final String digest;
 
+  final Fragment$CoreTransactionFields$sender? sender;
+
   final String? transactionBcs;
+
+  final Map<String, dynamic>? transactionJson;
 
   final List<Fragment$CoreTransactionFields$signatures> signatures;
 
@@ -46,8 +60,12 @@ class Fragment$CoreTransactionFields {
     final _resultData = <String, dynamic>{};
     final l$digest = digest;
     _resultData['digest'] = l$digest;
+    final l$sender = sender;
+    _resultData['sender'] = l$sender?.toJson();
     final l$transactionBcs = transactionBcs;
     _resultData['transactionBcs'] = l$transactionBcs;
+    final l$transactionJson = transactionJson;
+    _resultData['transactionJson'] = l$transactionJson;
     final l$signatures = signatures;
     _resultData['signatures'] = l$signatures.map((e) => e.toJson()).toList();
     final l$effects = effects;
@@ -58,12 +76,16 @@ class Fragment$CoreTransactionFields {
   @override
   int get hashCode {
     final l$digest = digest;
+    final l$sender = sender;
     final l$transactionBcs = transactionBcs;
+    final l$transactionJson = transactionJson;
     final l$signatures = signatures;
     final l$effects = effects;
     return Object.hashAll([
       l$digest,
+      l$sender,
       l$transactionBcs,
+      l$transactionJson,
       Object.hashAll(l$signatures.map((v) => v)),
       l$effects,
     ]);
@@ -83,9 +105,19 @@ class Fragment$CoreTransactionFields {
     if (l$digest != lOther$digest) {
       return false;
     }
+    final l$sender = sender;
+    final lOther$sender = other.sender;
+    if (l$sender != lOther$sender) {
+      return false;
+    }
     final l$transactionBcs = transactionBcs;
     final lOther$transactionBcs = other.transactionBcs;
     if (l$transactionBcs != lOther$transactionBcs) {
+      return false;
+    }
+    final l$transactionJson = transactionJson;
+    final lOther$transactionJson = other.transactionJson;
+    if (l$transactionJson != lOther$transactionJson) {
       return false;
     }
     final l$signatures = signatures;
@@ -125,6 +157,23 @@ const fragmentDefinitionCoreTransactionFields = FragmentDefinitionNode(
         selectionSet: null,
       ),
       FieldNode(
+        name: NameNode(value: 'sender'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: SelectionSetNode(
+          selections: [
+            FieldNode(
+              name: NameNode(value: 'address'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: null,
+            ),
+          ],
+        ),
+      ),
+      FieldNode(
         name: NameNode(value: 'transactionBcs'),
         alias: null,
         arguments: [],
@@ -135,6 +184,25 @@ const fragmentDefinitionCoreTransactionFields = FragmentDefinitionNode(
               ArgumentNode(
                 name: NameNode(value: 'if'),
                 value: VariableNode(name: NameNode(value: 'includeBcs')),
+              ),
+            ],
+          ),
+        ],
+        selectionSet: null,
+      ),
+      FieldNode(
+        name: NameNode(value: 'transactionJson'),
+        alias: null,
+        arguments: [],
+        directives: [
+          DirectiveNode(
+            name: NameNode(value: 'include'),
+            arguments: [
+              ArgumentNode(
+                name: NameNode(value: 'if'),
+                value: VariableNode(
+                  name: NameNode(value: 'includeTransaction'),
+                ),
               ),
             ],
           ),
@@ -429,6 +497,51 @@ const documentNodeFragmentCoreTransactionFields = DocumentNode(
     fragmentDefinitionCoreEventPage,
   ],
 );
+
+class Fragment$CoreTransactionFields$sender {
+  Fragment$CoreTransactionFields$sender({required this.address});
+
+  factory Fragment$CoreTransactionFields$sender.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$address = json['address'];
+    return Fragment$CoreTransactionFields$sender(
+      address: (l$address as String),
+    );
+  }
+
+  final String address;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$address = address;
+    _resultData['address'] = l$address;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$address = address;
+    return Object.hashAll([l$address]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreTransactionFields$sender ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$address = address;
+    final lOther$address = other.address;
+    if (l$address != lOther$address) {
+      return false;
+    }
+    return true;
+  }
+}
 
 class Fragment$CoreTransactionFields$signatures {
   Fragment$CoreTransactionFields$signatures({this.signatureBytes});
@@ -7980,6 +8093,1021 @@ class Fragment$TransactionHistoryFields$effects$events$nodes$contents$type {
   }
 }
 
+class Fragment$CoreListedEvent {
+  Fragment$CoreListedEvent({
+    required this.sequenceNumber,
+    this.sender,
+    this.transactionModule,
+    this.contents,
+    this.transaction,
+  });
+
+  factory Fragment$CoreListedEvent.fromJson(Map<String, dynamic> json) {
+    final l$sequenceNumber = json['sequenceNumber'];
+    final l$sender = json['sender'];
+    final l$transactionModule = json['transactionModule'];
+    final l$contents = json['contents'];
+    final l$transaction = json['transaction'];
+    return Fragment$CoreListedEvent(
+      sequenceNumber: (l$sequenceNumber as int),
+      sender: l$sender == null
+          ? null
+          : Fragment$CoreListedEvent$sender.fromJson(
+              (l$sender as Map<String, dynamic>),
+            ),
+      transactionModule: l$transactionModule == null
+          ? null
+          : Fragment$CoreListedEvent$transactionModule.fromJson(
+              (l$transactionModule as Map<String, dynamic>),
+            ),
+      contents: l$contents == null
+          ? null
+          : Fragment$CoreListedEvent$contents.fromJson(
+              (l$contents as Map<String, dynamic>),
+            ),
+      transaction: l$transaction == null
+          ? null
+          : Fragment$CoreListedEvent$transaction.fromJson(
+              (l$transaction as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final int sequenceNumber;
+
+  final Fragment$CoreListedEvent$sender? sender;
+
+  final Fragment$CoreListedEvent$transactionModule? transactionModule;
+
+  final Fragment$CoreListedEvent$contents? contents;
+
+  final Fragment$CoreListedEvent$transaction? transaction;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$sequenceNumber = sequenceNumber;
+    _resultData['sequenceNumber'] = l$sequenceNumber;
+    final l$sender = sender;
+    _resultData['sender'] = l$sender?.toJson();
+    final l$transactionModule = transactionModule;
+    _resultData['transactionModule'] = l$transactionModule?.toJson();
+    final l$contents = contents;
+    _resultData['contents'] = l$contents?.toJson();
+    final l$transaction = transaction;
+    _resultData['transaction'] = l$transaction?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$sequenceNumber = sequenceNumber;
+    final l$sender = sender;
+    final l$transactionModule = transactionModule;
+    final l$contents = contents;
+    final l$transaction = transaction;
+    return Object.hashAll([
+      l$sequenceNumber,
+      l$sender,
+      l$transactionModule,
+      l$contents,
+      l$transaction,
+    ]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreListedEvent ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$sequenceNumber = sequenceNumber;
+    final lOther$sequenceNumber = other.sequenceNumber;
+    if (l$sequenceNumber != lOther$sequenceNumber) {
+      return false;
+    }
+    final l$sender = sender;
+    final lOther$sender = other.sender;
+    if (l$sender != lOther$sender) {
+      return false;
+    }
+    final l$transactionModule = transactionModule;
+    final lOther$transactionModule = other.transactionModule;
+    if (l$transactionModule != lOther$transactionModule) {
+      return false;
+    }
+    final l$contents = contents;
+    final lOther$contents = other.contents;
+    if (l$contents != lOther$contents) {
+      return false;
+    }
+    final l$transaction = transaction;
+    final lOther$transaction = other.transaction;
+    if (l$transaction != lOther$transaction) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const fragmentDefinitionCoreListedEvent = FragmentDefinitionNode(
+  name: NameNode(value: 'CoreListedEvent'),
+  typeCondition: TypeConditionNode(
+    on: NamedTypeNode(name: NameNode(value: 'Event'), isNonNull: false),
+  ),
+  directives: [],
+  selectionSet: SelectionSetNode(
+    selections: [
+      FieldNode(
+        name: NameNode(value: 'sequenceNumber'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: null,
+      ),
+      FieldNode(
+        name: NameNode(value: 'sender'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: SelectionSetNode(
+          selections: [
+            FieldNode(
+              name: NameNode(value: 'address'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: null,
+            ),
+          ],
+        ),
+      ),
+      FieldNode(
+        name: NameNode(value: 'transactionModule'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: SelectionSetNode(
+          selections: [
+            FieldNode(
+              name: NameNode(value: 'name'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: null,
+            ),
+            FieldNode(
+              name: NameNode(value: 'package'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: SelectionSetNode(
+                selections: [
+                  FieldNode(
+                    name: NameNode(value: 'address'),
+                    alias: null,
+                    arguments: [],
+                    directives: [],
+                    selectionSet: null,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      FieldNode(
+        name: NameNode(value: 'contents'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: SelectionSetNode(
+          selections: [
+            FieldNode(
+              name: NameNode(value: 'type'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: SelectionSetNode(
+                selections: [
+                  FieldNode(
+                    name: NameNode(value: 'repr'),
+                    alias: null,
+                    arguments: [],
+                    directives: [],
+                    selectionSet: null,
+                  ),
+                ],
+              ),
+            ),
+            FieldNode(
+              name: NameNode(value: 'json'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: null,
+            ),
+            FieldNode(
+              name: NameNode(value: 'bcs'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: null,
+            ),
+          ],
+        ),
+      ),
+      FieldNode(
+        name: NameNode(value: 'transaction'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: SelectionSetNode(
+          selections: [
+            FieldNode(
+              name: NameNode(value: 'digest'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: null,
+            ),
+            FieldNode(
+              name: NameNode(value: 'effects'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: SelectionSetNode(
+                selections: [
+                  FieldNode(
+                    name: NameNode(value: 'checkpoint'),
+                    alias: null,
+                    arguments: [],
+                    directives: [],
+                    selectionSet: SelectionSetNode(
+                      selections: [
+                        FieldNode(
+                          name: NameNode(value: 'sequenceNumber'),
+                          alias: null,
+                          arguments: [],
+                          directives: [],
+                          selectionSet: null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  ),
+);
+const documentNodeFragmentCoreListedEvent = DocumentNode(
+  definitions: [fragmentDefinitionCoreListedEvent],
+);
+
+class Fragment$CoreListedEvent$sender {
+  Fragment$CoreListedEvent$sender({required this.address});
+
+  factory Fragment$CoreListedEvent$sender.fromJson(Map<String, dynamic> json) {
+    final l$address = json['address'];
+    return Fragment$CoreListedEvent$sender(address: (l$address as String));
+  }
+
+  final String address;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$address = address;
+    _resultData['address'] = l$address;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$address = address;
+    return Object.hashAll([l$address]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreListedEvent$sender ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$address = address;
+    final lOther$address = other.address;
+    if (l$address != lOther$address) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Fragment$CoreListedEvent$transactionModule {
+  Fragment$CoreListedEvent$transactionModule({
+    required this.name,
+    this.package,
+  });
+
+  factory Fragment$CoreListedEvent$transactionModule.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$name = json['name'];
+    final l$package = json['package'];
+    return Fragment$CoreListedEvent$transactionModule(
+      name: (l$name as String),
+      package: l$package == null
+          ? null
+          : Fragment$CoreListedEvent$transactionModule$package.fromJson(
+              (l$package as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final String name;
+
+  final Fragment$CoreListedEvent$transactionModule$package? package;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$name = name;
+    _resultData['name'] = l$name;
+    final l$package = package;
+    _resultData['package'] = l$package?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$name = name;
+    final l$package = package;
+    return Object.hashAll([l$name, l$package]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreListedEvent$transactionModule ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$name = name;
+    final lOther$name = other.name;
+    if (l$name != lOther$name) {
+      return false;
+    }
+    final l$package = package;
+    final lOther$package = other.package;
+    if (l$package != lOther$package) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Fragment$CoreListedEvent$transactionModule$package {
+  Fragment$CoreListedEvent$transactionModule$package({required this.address});
+
+  factory Fragment$CoreListedEvent$transactionModule$package.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$address = json['address'];
+    return Fragment$CoreListedEvent$transactionModule$package(
+      address: (l$address as String),
+    );
+  }
+
+  final String address;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$address = address;
+    _resultData['address'] = l$address;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$address = address;
+    return Object.hashAll([l$address]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreListedEvent$transactionModule$package ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$address = address;
+    final lOther$address = other.address;
+    if (l$address != lOther$address) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Fragment$CoreListedEvent$contents {
+  Fragment$CoreListedEvent$contents({this.type, this.json, this.bcs});
+
+  factory Fragment$CoreListedEvent$contents.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$type = json['type'];
+    final l$json = json['json'];
+    final l$bcs = json['bcs'];
+    return Fragment$CoreListedEvent$contents(
+      type: l$type == null
+          ? null
+          : Fragment$CoreListedEvent$contents$type.fromJson(
+              (l$type as Map<String, dynamic>),
+            ),
+      json: (l$json as Map<String, dynamic>?),
+      bcs: (l$bcs as String?),
+    );
+  }
+
+  final Fragment$CoreListedEvent$contents$type? type;
+
+  final Map<String, dynamic>? json;
+
+  final String? bcs;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$type = type;
+    _resultData['type'] = l$type?.toJson();
+    final l$json = json;
+    _resultData['json'] = l$json;
+    final l$bcs = bcs;
+    _resultData['bcs'] = l$bcs;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$type = type;
+    final l$json = json;
+    final l$bcs = bcs;
+    return Object.hashAll([l$type, l$json, l$bcs]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreListedEvent$contents ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$type = type;
+    final lOther$type = other.type;
+    if (l$type != lOther$type) {
+      return false;
+    }
+    final l$json = json;
+    final lOther$json = other.json;
+    if (l$json != lOther$json) {
+      return false;
+    }
+    final l$bcs = bcs;
+    final lOther$bcs = other.bcs;
+    if (l$bcs != lOther$bcs) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Fragment$CoreListedEvent$contents$type {
+  Fragment$CoreListedEvent$contents$type({required this.repr});
+
+  factory Fragment$CoreListedEvent$contents$type.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$repr = json['repr'];
+    return Fragment$CoreListedEvent$contents$type(repr: (l$repr as String));
+  }
+
+  final String repr;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$repr = repr;
+    _resultData['repr'] = l$repr;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$repr = repr;
+    return Object.hashAll([l$repr]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreListedEvent$contents$type ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$repr = repr;
+    final lOther$repr = other.repr;
+    if (l$repr != lOther$repr) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Fragment$CoreListedEvent$transaction {
+  Fragment$CoreListedEvent$transaction({required this.digest, this.effects});
+
+  factory Fragment$CoreListedEvent$transaction.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$digest = json['digest'];
+    final l$effects = json['effects'];
+    return Fragment$CoreListedEvent$transaction(
+      digest: (l$digest as String),
+      effects: l$effects == null
+          ? null
+          : Fragment$CoreListedEvent$transaction$effects.fromJson(
+              (l$effects as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final String digest;
+
+  final Fragment$CoreListedEvent$transaction$effects? effects;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$digest = digest;
+    _resultData['digest'] = l$digest;
+    final l$effects = effects;
+    _resultData['effects'] = l$effects?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$digest = digest;
+    final l$effects = effects;
+    return Object.hashAll([l$digest, l$effects]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreListedEvent$transaction ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$digest = digest;
+    final lOther$digest = other.digest;
+    if (l$digest != lOther$digest) {
+      return false;
+    }
+    final l$effects = effects;
+    final lOther$effects = other.effects;
+    if (l$effects != lOther$effects) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Fragment$CoreListedEvent$transaction$effects {
+  Fragment$CoreListedEvent$transaction$effects({this.checkpoint});
+
+  factory Fragment$CoreListedEvent$transaction$effects.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$checkpoint = json['checkpoint'];
+    return Fragment$CoreListedEvent$transaction$effects(
+      checkpoint: l$checkpoint == null
+          ? null
+          : Fragment$CoreListedEvent$transaction$effects$checkpoint.fromJson(
+              (l$checkpoint as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final Fragment$CoreListedEvent$transaction$effects$checkpoint? checkpoint;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$checkpoint = checkpoint;
+    _resultData['checkpoint'] = l$checkpoint?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$checkpoint = checkpoint;
+    return Object.hashAll([l$checkpoint]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreListedEvent$transaction$effects ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$checkpoint = checkpoint;
+    final lOther$checkpoint = other.checkpoint;
+    if (l$checkpoint != lOther$checkpoint) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Fragment$CoreListedEvent$transaction$effects$checkpoint {
+  Fragment$CoreListedEvent$transaction$effects$checkpoint({
+    required this.sequenceNumber,
+  });
+
+  factory Fragment$CoreListedEvent$transaction$effects$checkpoint.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$sequenceNumber = json['sequenceNumber'];
+    return Fragment$CoreListedEvent$transaction$effects$checkpoint(
+      sequenceNumber: (l$sequenceNumber as int),
+    );
+  }
+
+  final int sequenceNumber;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$sequenceNumber = sequenceNumber;
+    _resultData['sequenceNumber'] = l$sequenceNumber;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$sequenceNumber = sequenceNumber;
+    return Object.hashAll([l$sequenceNumber]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreListedEvent$transaction$effects$checkpoint ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$sequenceNumber = sequenceNumber;
+    final lOther$sequenceNumber = other.sequenceNumber;
+    if (l$sequenceNumber != lOther$sequenceNumber) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Fragment$CoreCheckpointFields {
+  Fragment$CoreCheckpointFields({
+    required this.sequenceNumber,
+    this.digest,
+    this.timestamp,
+    this.epoch,
+  });
+
+  factory Fragment$CoreCheckpointFields.fromJson(Map<String, dynamic> json) {
+    final l$sequenceNumber = json['sequenceNumber'];
+    final l$digest = json['digest'];
+    final l$timestamp = json['timestamp'];
+    final l$epoch = json['epoch'];
+    return Fragment$CoreCheckpointFields(
+      sequenceNumber: (l$sequenceNumber as int),
+      digest: (l$digest as String?),
+      timestamp: (l$timestamp as String?),
+      epoch: l$epoch == null
+          ? null
+          : Fragment$CoreCheckpointFields$epoch.fromJson(
+              (l$epoch as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final int sequenceNumber;
+
+  final String? digest;
+
+  final String? timestamp;
+
+  final Fragment$CoreCheckpointFields$epoch? epoch;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$sequenceNumber = sequenceNumber;
+    _resultData['sequenceNumber'] = l$sequenceNumber;
+    final l$digest = digest;
+    _resultData['digest'] = l$digest;
+    final l$timestamp = timestamp;
+    _resultData['timestamp'] = l$timestamp;
+    final l$epoch = epoch;
+    _resultData['epoch'] = l$epoch?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$sequenceNumber = sequenceNumber;
+    final l$digest = digest;
+    final l$timestamp = timestamp;
+    final l$epoch = epoch;
+    return Object.hashAll([l$sequenceNumber, l$digest, l$timestamp, l$epoch]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreCheckpointFields ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$sequenceNumber = sequenceNumber;
+    final lOther$sequenceNumber = other.sequenceNumber;
+    if (l$sequenceNumber != lOther$sequenceNumber) {
+      return false;
+    }
+    final l$digest = digest;
+    final lOther$digest = other.digest;
+    if (l$digest != lOther$digest) {
+      return false;
+    }
+    final l$timestamp = timestamp;
+    final lOther$timestamp = other.timestamp;
+    if (l$timestamp != lOther$timestamp) {
+      return false;
+    }
+    final l$epoch = epoch;
+    final lOther$epoch = other.epoch;
+    if (l$epoch != lOther$epoch) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const fragmentDefinitionCoreCheckpointFields = FragmentDefinitionNode(
+  name: NameNode(value: 'CoreCheckpointFields'),
+  typeCondition: TypeConditionNode(
+    on: NamedTypeNode(name: NameNode(value: 'Checkpoint'), isNonNull: false),
+  ),
+  directives: [],
+  selectionSet: SelectionSetNode(
+    selections: [
+      FieldNode(
+        name: NameNode(value: 'sequenceNumber'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: null,
+      ),
+      FieldNode(
+        name: NameNode(value: 'digest'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: null,
+      ),
+      FieldNode(
+        name: NameNode(value: 'timestamp'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: null,
+      ),
+      FieldNode(
+        name: NameNode(value: 'epoch'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: SelectionSetNode(
+          selections: [
+            FieldNode(
+              name: NameNode(value: 'epochId'),
+              alias: null,
+              arguments: [],
+              directives: [],
+              selectionSet: null,
+            ),
+          ],
+        ),
+      ),
+    ],
+  ),
+);
+const documentNodeFragmentCoreCheckpointFields = DocumentNode(
+  definitions: [fragmentDefinitionCoreCheckpointFields],
+);
+
+class Fragment$CoreCheckpointFields$epoch {
+  Fragment$CoreCheckpointFields$epoch({required this.epochId});
+
+  factory Fragment$CoreCheckpointFields$epoch.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$epochId = json['epochId'];
+    return Fragment$CoreCheckpointFields$epoch(epochId: (l$epochId as int));
+  }
+
+  final int epochId;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$epochId = epochId;
+    _resultData['epochId'] = l$epochId;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$epochId = epochId;
+    return Object.hashAll([l$epochId]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$CoreCheckpointFields$epoch ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$epochId = epochId;
+    final lOther$epochId = other.epochId;
+    if (l$epochId != lOther$epochId) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Fragment$StreamPageInfo {
+  Fragment$StreamPageInfo({
+    required this.hasNextPage,
+    required this.hasPreviousPage,
+    this.startCursor,
+    this.endCursor,
+  });
+
+  factory Fragment$StreamPageInfo.fromJson(Map<String, dynamic> json) {
+    final l$hasNextPage = json['hasNextPage'];
+    final l$hasPreviousPage = json['hasPreviousPage'];
+    final l$startCursor = json['startCursor'];
+    final l$endCursor = json['endCursor'];
+    return Fragment$StreamPageInfo(
+      hasNextPage: (l$hasNextPage as bool),
+      hasPreviousPage: (l$hasPreviousPage as bool),
+      startCursor: (l$startCursor as String?),
+      endCursor: (l$endCursor as String?),
+    );
+  }
+
+  final bool hasNextPage;
+
+  final bool hasPreviousPage;
+
+  final String? startCursor;
+
+  final String? endCursor;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$hasNextPage = hasNextPage;
+    _resultData['hasNextPage'] = l$hasNextPage;
+    final l$hasPreviousPage = hasPreviousPage;
+    _resultData['hasPreviousPage'] = l$hasPreviousPage;
+    final l$startCursor = startCursor;
+    _resultData['startCursor'] = l$startCursor;
+    final l$endCursor = endCursor;
+    _resultData['endCursor'] = l$endCursor;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$hasNextPage = hasNextPage;
+    final l$hasPreviousPage = hasPreviousPage;
+    final l$startCursor = startCursor;
+    final l$endCursor = endCursor;
+    return Object.hashAll([
+      l$hasNextPage,
+      l$hasPreviousPage,
+      l$startCursor,
+      l$endCursor,
+    ]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Fragment$StreamPageInfo || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$hasNextPage = hasNextPage;
+    final lOther$hasNextPage = other.hasNextPage;
+    if (l$hasNextPage != lOther$hasNextPage) {
+      return false;
+    }
+    final l$hasPreviousPage = hasPreviousPage;
+    final lOther$hasPreviousPage = other.hasPreviousPage;
+    if (l$hasPreviousPage != lOther$hasPreviousPage) {
+      return false;
+    }
+    final l$startCursor = startCursor;
+    final lOther$startCursor = other.startCursor;
+    if (l$startCursor != lOther$startCursor) {
+      return false;
+    }
+    final l$endCursor = endCursor;
+    final lOther$endCursor = other.endCursor;
+    if (l$endCursor != lOther$endCursor) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const fragmentDefinitionStreamPageInfo = FragmentDefinitionNode(
+  name: NameNode(value: 'StreamPageInfo'),
+  typeCondition: TypeConditionNode(
+    on: NamedTypeNode(name: NameNode(value: 'PageInfo'), isNonNull: false),
+  ),
+  directives: [],
+  selectionSet: SelectionSetNode(
+    selections: [
+      FieldNode(
+        name: NameNode(value: 'hasNextPage'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: null,
+      ),
+      FieldNode(
+        name: NameNode(value: 'hasPreviousPage'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: null,
+      ),
+      FieldNode(
+        name: NameNode(value: 'startCursor'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: null,
+      ),
+      FieldNode(
+        name: NameNode(value: 'endCursor'),
+        alias: null,
+        arguments: [],
+        directives: [],
+        selectionSet: null,
+      ),
+    ],
+  ),
+);
+const documentNodeFragmentStreamPageInfo = DocumentNode(
+  definitions: [fragmentDefinitionStreamPageInfo],
+);
+
 class Query$ChainIdentifier {
   Query$ChainIdentifier({required this.chainIdentifier});
 
@@ -8304,6 +9432,7 @@ class Variables$Query$GetTransaction {
     bool? includeBalanceChanges,
     bool? includeEffectsJson,
     bool? includeBcs,
+    bool? includeTransaction,
   }) => Variables$Query$GetTransaction._({
     r'digest': digest,
     if (includeEffects != null) r'includeEffects': includeEffects,
@@ -8312,6 +9441,7 @@ class Variables$Query$GetTransaction {
       r'includeBalanceChanges': includeBalanceChanges,
     if (includeEffectsJson != null) r'includeEffectsJson': includeEffectsJson,
     if (includeBcs != null) r'includeBcs': includeBcs,
+    if (includeTransaction != null) r'includeTransaction': includeTransaction,
   });
 
   Variables$Query$GetTransaction._(this._$data);
@@ -8340,6 +9470,10 @@ class Variables$Query$GetTransaction {
       final l$includeBcs = data['includeBcs'];
       result$data['includeBcs'] = (l$includeBcs as bool?);
     }
+    if (data.containsKey('includeTransaction')) {
+      final l$includeTransaction = data['includeTransaction'];
+      result$data['includeTransaction'] = (l$includeTransaction as bool?);
+    }
     return Variables$Query$GetTransaction._(result$data);
   }
 
@@ -8356,6 +9490,8 @@ class Variables$Query$GetTransaction {
   bool? get includeEffectsJson => (_$data['includeEffectsJson'] as bool?);
 
   bool? get includeBcs => (_$data['includeBcs'] as bool?);
+
+  bool? get includeTransaction => (_$data['includeTransaction'] as bool?);
 
   Map<String, dynamic> toJson() {
     final result$data = <String, dynamic>{};
@@ -8380,6 +9516,10 @@ class Variables$Query$GetTransaction {
     if (_$data.containsKey('includeBcs')) {
       final l$includeBcs = includeBcs;
       result$data['includeBcs'] = l$includeBcs;
+    }
+    if (_$data.containsKey('includeTransaction')) {
+      final l$includeTransaction = includeTransaction;
+      result$data['includeTransaction'] = l$includeTransaction;
     }
     return result$data;
   }
@@ -8443,6 +9583,15 @@ class Variables$Query$GetTransaction {
     if (l$includeBcs != lOther$includeBcs) {
       return false;
     }
+    final l$includeTransaction = includeTransaction;
+    final lOther$includeTransaction = other.includeTransaction;
+    if (_$data.containsKey('includeTransaction') !=
+        other._$data.containsKey('includeTransaction')) {
+      return false;
+    }
+    if (l$includeTransaction != lOther$includeTransaction) {
+      return false;
+    }
     return true;
   }
 
@@ -8454,6 +9603,7 @@ class Variables$Query$GetTransaction {
     final l$includeBalanceChanges = includeBalanceChanges;
     final l$includeEffectsJson = includeEffectsJson;
     final l$includeBcs = includeBcs;
+    final l$includeTransaction = includeTransaction;
     return Object.hashAll([
       l$digest,
       _$data.containsKey('includeEffects') ? l$includeEffects : const {},
@@ -8465,6 +9615,9 @@ class Variables$Query$GetTransaction {
           ? l$includeEffectsJson
           : const {},
       _$data.containsKey('includeBcs') ? l$includeBcs : const {},
+      _$data.containsKey('includeTransaction')
+          ? l$includeTransaction
+          : const {},
     ]);
   }
 }
@@ -8567,6 +9720,15 @@ const documentNodeQueryGetTransaction = DocumentNode(
         ),
         VariableDefinitionNode(
           variable: VariableNode(name: NameNode(value: 'includeBcs')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeTransaction')),
           type: NamedTypeNode(
             name: NameNode(value: 'Boolean'),
             isNonNull: false,
@@ -9928,21 +11090,26 @@ class Variables$Query$SimulateTransaction {
     required Map<String, dynamic> tx,
     bool? checksEnabled,
     bool? doGasSelection,
+    bool? includeCommandResults,
     bool? includeEffects,
     bool? includeEvents,
     bool? includeBalanceChanges,
     bool? includeEffectsJson,
     bool? includeBcs,
+    bool? includeTransaction,
   }) => Variables$Query$SimulateTransaction._({
     r'tx': tx,
     if (checksEnabled != null) r'checksEnabled': checksEnabled,
     if (doGasSelection != null) r'doGasSelection': doGasSelection,
+    if (includeCommandResults != null)
+      r'includeCommandResults': includeCommandResults,
     if (includeEffects != null) r'includeEffects': includeEffects,
     if (includeEvents != null) r'includeEvents': includeEvents,
     if (includeBalanceChanges != null)
       r'includeBalanceChanges': includeBalanceChanges,
     if (includeEffectsJson != null) r'includeEffectsJson': includeEffectsJson,
     if (includeBcs != null) r'includeBcs': includeBcs,
+    if (includeTransaction != null) r'includeTransaction': includeTransaction,
   });
 
   Variables$Query$SimulateTransaction._(this._$data);
@@ -9960,6 +11127,10 @@ class Variables$Query$SimulateTransaction {
     if (data.containsKey('doGasSelection')) {
       final l$doGasSelection = data['doGasSelection'];
       result$data['doGasSelection'] = (l$doGasSelection as bool?);
+    }
+    if (data.containsKey('includeCommandResults')) {
+      final l$includeCommandResults = data['includeCommandResults'];
+      result$data['includeCommandResults'] = (l$includeCommandResults as bool?);
     }
     if (data.containsKey('includeEffects')) {
       final l$includeEffects = data['includeEffects'];
@@ -9981,6 +11152,10 @@ class Variables$Query$SimulateTransaction {
       final l$includeBcs = data['includeBcs'];
       result$data['includeBcs'] = (l$includeBcs as bool?);
     }
+    if (data.containsKey('includeTransaction')) {
+      final l$includeTransaction = data['includeTransaction'];
+      result$data['includeTransaction'] = (l$includeTransaction as bool?);
+    }
     return Variables$Query$SimulateTransaction._(result$data);
   }
 
@@ -9992,6 +11167,8 @@ class Variables$Query$SimulateTransaction {
 
   bool? get doGasSelection => (_$data['doGasSelection'] as bool?);
 
+  bool? get includeCommandResults => (_$data['includeCommandResults'] as bool?);
+
   bool? get includeEffects => (_$data['includeEffects'] as bool?);
 
   bool? get includeEvents => (_$data['includeEvents'] as bool?);
@@ -10001,6 +11178,8 @@ class Variables$Query$SimulateTransaction {
   bool? get includeEffectsJson => (_$data['includeEffectsJson'] as bool?);
 
   bool? get includeBcs => (_$data['includeBcs'] as bool?);
+
+  bool? get includeTransaction => (_$data['includeTransaction'] as bool?);
 
   Map<String, dynamic> toJson() {
     final result$data = <String, dynamic>{};
@@ -10013,6 +11192,10 @@ class Variables$Query$SimulateTransaction {
     if (_$data.containsKey('doGasSelection')) {
       final l$doGasSelection = doGasSelection;
       result$data['doGasSelection'] = l$doGasSelection;
+    }
+    if (_$data.containsKey('includeCommandResults')) {
+      final l$includeCommandResults = includeCommandResults;
+      result$data['includeCommandResults'] = l$includeCommandResults;
     }
     if (_$data.containsKey('includeEffects')) {
       final l$includeEffects = includeEffects;
@@ -10033,6 +11216,10 @@ class Variables$Query$SimulateTransaction {
     if (_$data.containsKey('includeBcs')) {
       final l$includeBcs = includeBcs;
       result$data['includeBcs'] = l$includeBcs;
+    }
+    if (_$data.containsKey('includeTransaction')) {
+      final l$includeTransaction = includeTransaction;
+      result$data['includeTransaction'] = l$includeTransaction;
     }
     return result$data;
   }
@@ -10067,6 +11254,15 @@ class Variables$Query$SimulateTransaction {
       return false;
     }
     if (l$doGasSelection != lOther$doGasSelection) {
+      return false;
+    }
+    final l$includeCommandResults = includeCommandResults;
+    final lOther$includeCommandResults = other.includeCommandResults;
+    if (_$data.containsKey('includeCommandResults') !=
+        other._$data.containsKey('includeCommandResults')) {
+      return false;
+    }
+    if (l$includeCommandResults != lOther$includeCommandResults) {
       return false;
     }
     final l$includeEffects = includeEffects;
@@ -10114,6 +11310,15 @@ class Variables$Query$SimulateTransaction {
     if (l$includeBcs != lOther$includeBcs) {
       return false;
     }
+    final l$includeTransaction = includeTransaction;
+    final lOther$includeTransaction = other.includeTransaction;
+    if (_$data.containsKey('includeTransaction') !=
+        other._$data.containsKey('includeTransaction')) {
+      return false;
+    }
+    if (l$includeTransaction != lOther$includeTransaction) {
+      return false;
+    }
     return true;
   }
 
@@ -10122,15 +11327,20 @@ class Variables$Query$SimulateTransaction {
     final l$tx = tx;
     final l$checksEnabled = checksEnabled;
     final l$doGasSelection = doGasSelection;
+    final l$includeCommandResults = includeCommandResults;
     final l$includeEffects = includeEffects;
     final l$includeEvents = includeEvents;
     final l$includeBalanceChanges = includeBalanceChanges;
     final l$includeEffectsJson = includeEffectsJson;
     final l$includeBcs = includeBcs;
+    final l$includeTransaction = includeTransaction;
     return Object.hashAll([
       l$tx,
       _$data.containsKey('checksEnabled') ? l$checksEnabled : const {},
       _$data.containsKey('doGasSelection') ? l$doGasSelection : const {},
+      _$data.containsKey('includeCommandResults')
+          ? l$includeCommandResults
+          : const {},
       _$data.containsKey('includeEffects') ? l$includeEffects : const {},
       _$data.containsKey('includeEvents') ? l$includeEvents : const {},
       _$data.containsKey('includeBalanceChanges')
@@ -10140,6 +11350,9 @@ class Variables$Query$SimulateTransaction {
           ? l$includeEffectsJson
           : const {},
       _$data.containsKey('includeBcs') ? l$includeBcs : const {},
+      _$data.containsKey('includeTransaction')
+          ? l$includeTransaction
+          : const {},
     ]);
   }
 }
@@ -10221,6 +11434,17 @@ const documentNodeQuerySimulateTransaction = DocumentNode(
           directives: [],
         ),
         VariableDefinitionNode(
+          variable: VariableNode(
+            name: NameNode(value: 'includeCommandResults'),
+          ),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
           variable: VariableNode(name: NameNode(value: 'includeEffects')),
           type: NamedTypeNode(
             name: NameNode(value: 'Boolean'),
@@ -10260,6 +11484,15 @@ const documentNodeQuerySimulateTransaction = DocumentNode(
         ),
         VariableDefinitionNode(
           variable: VariableNode(name: NameNode(value: 'includeBcs')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeTransaction')),
           type: NamedTypeNode(
             name: NameNode(value: 'Boolean'),
             isNonNull: false,
@@ -10358,7 +11591,19 @@ const documentNodeQuerySimulateTransaction = DocumentNode(
                   name: NameNode(value: 'outputs'),
                   alias: null,
                   arguments: [],
-                  directives: [],
+                  directives: [
+                    DirectiveNode(
+                      name: NameNode(value: 'include'),
+                      arguments: [
+                        ArgumentNode(
+                          name: NameNode(value: 'if'),
+                          value: VariableNode(
+                            name: NameNode(value: 'includeCommandResults'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   selectionSet: SelectionSetNode(
                     selections: [
                       FieldNode(
@@ -10566,7 +11811,9 @@ class Query$SimulateTransaction$simulateTransaction$effects$transaction
     implements Fragment$CoreTransactionFields {
   Query$SimulateTransaction$simulateTransaction$effects$transaction({
     required this.digest,
+    this.sender,
     this.transactionBcs,
+    this.transactionJson,
     required this.signatures,
     this.effects,
   });
@@ -10575,12 +11822,20 @@ class Query$SimulateTransaction$simulateTransaction$effects$transaction
     Map<String, dynamic> json,
   ) {
     final l$digest = json['digest'];
+    final l$sender = json['sender'];
     final l$transactionBcs = json['transactionBcs'];
+    final l$transactionJson = json['transactionJson'];
     final l$signatures = json['signatures'];
     final l$effects = json['effects'];
     return Query$SimulateTransaction$simulateTransaction$effects$transaction(
       digest: (l$digest as String),
+      sender: l$sender == null
+          ? null
+          : Query$SimulateTransaction$simulateTransaction$effects$transaction$sender.fromJson(
+              (l$sender as Map<String, dynamic>),
+            ),
       transactionBcs: (l$transactionBcs as String?),
+      transactionJson: (l$transactionJson as Map<String, dynamic>?),
       signatures: (l$signatures as List<dynamic>)
           .map(
             (e) =>
@@ -10599,7 +11854,12 @@ class Query$SimulateTransaction$simulateTransaction$effects$transaction
 
   final String digest;
 
+  final Query$SimulateTransaction$simulateTransaction$effects$transaction$sender?
+  sender;
+
   final String? transactionBcs;
+
+  final Map<String, dynamic>? transactionJson;
 
   final List<
     Query$SimulateTransaction$simulateTransaction$effects$transaction$signatures
@@ -10613,8 +11873,12 @@ class Query$SimulateTransaction$simulateTransaction$effects$transaction
     final _resultData = <String, dynamic>{};
     final l$digest = digest;
     _resultData['digest'] = l$digest;
+    final l$sender = sender;
+    _resultData['sender'] = l$sender?.toJson();
     final l$transactionBcs = transactionBcs;
     _resultData['transactionBcs'] = l$transactionBcs;
+    final l$transactionJson = transactionJson;
+    _resultData['transactionJson'] = l$transactionJson;
     final l$signatures = signatures;
     _resultData['signatures'] = l$signatures.map((e) => e.toJson()).toList();
     final l$effects = effects;
@@ -10625,12 +11889,16 @@ class Query$SimulateTransaction$simulateTransaction$effects$transaction
   @override
   int get hashCode {
     final l$digest = digest;
+    final l$sender = sender;
     final l$transactionBcs = transactionBcs;
+    final l$transactionJson = transactionJson;
     final l$signatures = signatures;
     final l$effects = effects;
     return Object.hashAll([
       l$digest,
+      l$sender,
       l$transactionBcs,
+      l$transactionJson,
       Object.hashAll(l$signatures.map((v) => v)),
       l$effects,
     ]);
@@ -10651,9 +11919,19 @@ class Query$SimulateTransaction$simulateTransaction$effects$transaction
     if (l$digest != lOther$digest) {
       return false;
     }
+    final l$sender = sender;
+    final lOther$sender = other.sender;
+    if (l$sender != lOther$sender) {
+      return false;
+    }
     final l$transactionBcs = transactionBcs;
     final lOther$transactionBcs = other.transactionBcs;
     if (l$transactionBcs != lOther$transactionBcs) {
+      return false;
+    }
+    final l$transactionJson = transactionJson;
+    final lOther$transactionJson = other.transactionJson;
+    if (l$transactionJson != lOther$transactionJson) {
       return false;
     }
     final l$signatures = signatures;
@@ -10671,6 +11949,55 @@ class Query$SimulateTransaction$simulateTransaction$effects$transaction
     final l$effects = effects;
     final lOther$effects = other.effects;
     if (l$effects != lOther$effects) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Query$SimulateTransaction$simulateTransaction$effects$transaction$sender
+    implements Fragment$CoreTransactionFields$sender {
+  Query$SimulateTransaction$simulateTransaction$effects$transaction$sender({
+    required this.address,
+  });
+
+  factory Query$SimulateTransaction$simulateTransaction$effects$transaction$sender.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$address = json['address'];
+    return Query$SimulateTransaction$simulateTransaction$effects$transaction$sender(
+      address: (l$address as String),
+    );
+  }
+
+  final String address;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$address = address;
+    _resultData['address'] = l$address;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$address = address;
+    return Object.hashAll([l$address]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other
+            is! Query$SimulateTransaction$simulateTransaction$effects$transaction$sender ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$address = address;
+    final lOther$address = other.address;
+    if (l$address != lOther$address) {
       return false;
     }
     return true;
@@ -12590,6 +13917,32 @@ const documentNodeQueryGetDynamicFields = DocumentNode(
                                                   ],
                                                 ),
                                               ),
+                                              FieldNode(
+                                                name: NameNode(value: 'bcs'),
+                                                alias: null,
+                                                arguments: [],
+                                                directives: [
+                                                  DirectiveNode(
+                                                    name: NameNode(
+                                                      value: 'include',
+                                                    ),
+                                                    arguments: [
+                                                      ArgumentNode(
+                                                        name: NameNode(
+                                                          value: 'if',
+                                                        ),
+                                                        value: VariableNode(
+                                                          name: NameNode(
+                                                            value:
+                                                                'includeValue',
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                                selectionSet: null,
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -13252,35 +14605,43 @@ class Query$GetDynamicFields$address$dynamicFields$nodes$value$$MoveObject
 class Query$GetDynamicFields$address$dynamicFields$nodes$value$$MoveObject$contents {
   Query$GetDynamicFields$address$dynamicFields$nodes$value$$MoveObject$contents({
     this.type,
+    this.bcs,
   });
 
   factory Query$GetDynamicFields$address$dynamicFields$nodes$value$$MoveObject$contents.fromJson(
     Map<String, dynamic> json,
   ) {
     final l$type = json['type'];
+    final l$bcs = json['bcs'];
     return Query$GetDynamicFields$address$dynamicFields$nodes$value$$MoveObject$contents(
       type: l$type == null
           ? null
           : Query$GetDynamicFields$address$dynamicFields$nodes$value$$MoveObject$contents$type.fromJson(
               (l$type as Map<String, dynamic>),
             ),
+      bcs: (l$bcs as String?),
     );
   }
 
   final Query$GetDynamicFields$address$dynamicFields$nodes$value$$MoveObject$contents$type?
   type;
 
+  final String? bcs;
+
   Map<String, dynamic> toJson() {
     final _resultData = <String, dynamic>{};
     final l$type = type;
     _resultData['type'] = l$type?.toJson();
+    final l$bcs = bcs;
+    _resultData['bcs'] = l$bcs;
     return _resultData;
   }
 
   @override
   int get hashCode {
     final l$type = type;
-    return Object.hashAll([l$type]);
+    final l$bcs = bcs;
+    return Object.hashAll([l$type, l$bcs]);
   }
 
   @override
@@ -13296,6 +14657,11 @@ class Query$GetDynamicFields$address$dynamicFields$nodes$value$$MoveObject$conte
     final l$type = type;
     final lOther$type = other.type;
     if (l$type != lOther$type) {
+      return false;
+    }
+    final l$bcs = bcs;
+    final lOther$bcs = other.bcs;
+    if (l$bcs != lOther$bcs) {
       return false;
     }
     return true;
@@ -20211,6 +21577,7 @@ class Variables$Query$ListTransactions {
     bool? includeBalanceChanges,
     bool? includeEffectsJson,
     bool? includeBcs,
+    bool? includeTransaction,
   }) => Variables$Query$ListTransactions._({
     if (filter != null) r'filter': filter,
     if (first != null) r'first': first,
@@ -20223,6 +21590,7 @@ class Variables$Query$ListTransactions {
       r'includeBalanceChanges': includeBalanceChanges,
     if (includeEffectsJson != null) r'includeEffectsJson': includeEffectsJson,
     if (includeBcs != null) r'includeBcs': includeBcs,
+    if (includeTransaction != null) r'includeTransaction': includeTransaction,
   });
 
   Variables$Query$ListTransactions._(this._$data);
@@ -20273,6 +21641,10 @@ class Variables$Query$ListTransactions {
       final l$includeBcs = data['includeBcs'];
       result$data['includeBcs'] = (l$includeBcs as bool?);
     }
+    if (data.containsKey('includeTransaction')) {
+      final l$includeTransaction = data['includeTransaction'];
+      result$data['includeTransaction'] = (l$includeTransaction as bool?);
+    }
     return Variables$Query$ListTransactions._(result$data);
   }
 
@@ -20298,6 +21670,8 @@ class Variables$Query$ListTransactions {
   bool? get includeEffectsJson => (_$data['includeEffectsJson'] as bool?);
 
   bool? get includeBcs => (_$data['includeBcs'] as bool?);
+
+  bool? get includeTransaction => (_$data['includeTransaction'] as bool?);
 
   Map<String, dynamic> toJson() {
     final result$data = <String, dynamic>{};
@@ -20340,6 +21714,10 @@ class Variables$Query$ListTransactions {
     if (_$data.containsKey('includeBcs')) {
       final l$includeBcs = includeBcs;
       result$data['includeBcs'] = l$includeBcs;
+    }
+    if (_$data.containsKey('includeTransaction')) {
+      final l$includeTransaction = includeTransaction;
+      result$data['includeTransaction'] = l$includeTransaction;
     }
     return result$data;
   }
@@ -20438,6 +21816,15 @@ class Variables$Query$ListTransactions {
     if (l$includeBcs != lOther$includeBcs) {
       return false;
     }
+    final l$includeTransaction = includeTransaction;
+    final lOther$includeTransaction = other.includeTransaction;
+    if (_$data.containsKey('includeTransaction') !=
+        other._$data.containsKey('includeTransaction')) {
+      return false;
+    }
+    if (l$includeTransaction != lOther$includeTransaction) {
+      return false;
+    }
     return true;
   }
 
@@ -20453,6 +21840,7 @@ class Variables$Query$ListTransactions {
     final l$includeBalanceChanges = includeBalanceChanges;
     final l$includeEffectsJson = includeEffectsJson;
     final l$includeBcs = includeBcs;
+    final l$includeTransaction = includeTransaction;
     return Object.hashAll([
       _$data.containsKey('filter') ? l$filter : const {},
       _$data.containsKey('first') ? l$first : const {},
@@ -20468,6 +21856,9 @@ class Variables$Query$ListTransactions {
           ? l$includeEffectsJson
           : const {},
       _$data.containsKey('includeBcs') ? l$includeBcs : const {},
+      _$data.containsKey('includeTransaction')
+          ? l$includeTransaction
+          : const {},
     ]);
   }
 }
@@ -20610,6 +22001,15 @@ const documentNodeQueryListTransactions = DocumentNode(
           defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
           directives: [],
         ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeTransaction')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
       ],
       directives: [],
       selectionSet: SelectionSetNode(
@@ -20681,6 +22081,23 @@ const documentNodeQueryListTransactions = DocumentNode(
                   ),
                 ),
                 FieldNode(
+                  name: NameNode(value: 'edges'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FieldNode(
+                        name: NameNode(value: 'cursor'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: null,
+                      ),
+                    ],
+                  ),
+                ),
+                FieldNode(
                   name: NameNode(value: 'nodes'),
                   alias: null,
                   arguments: [],
@@ -20709,6 +22126,7 @@ const documentNodeQueryListTransactions = DocumentNode(
 class Query$ListTransactions$transactions {
   Query$ListTransactions$transactions({
     required this.pageInfo,
+    required this.edges,
     required this.nodes,
   });
 
@@ -20716,11 +22134,19 @@ class Query$ListTransactions$transactions {
     Map<String, dynamic> json,
   ) {
     final l$pageInfo = json['pageInfo'];
+    final l$edges = json['edges'];
     final l$nodes = json['nodes'];
     return Query$ListTransactions$transactions(
       pageInfo: Query$ListTransactions$transactions$pageInfo.fromJson(
         (l$pageInfo as Map<String, dynamic>),
       ),
+      edges: (l$edges as List<dynamic>)
+          .map(
+            (e) => Query$ListTransactions$transactions$edges.fromJson(
+              (e as Map<String, dynamic>),
+            ),
+          )
+          .toList(),
       nodes: (l$nodes as List<dynamic>)
           .map(
             (e) => Fragment$CoreTransactionFields.fromJson(
@@ -20733,12 +22159,16 @@ class Query$ListTransactions$transactions {
 
   final Query$ListTransactions$transactions$pageInfo pageInfo;
 
+  final List<Query$ListTransactions$transactions$edges> edges;
+
   final List<Fragment$CoreTransactionFields> nodes;
 
   Map<String, dynamic> toJson() {
     final _resultData = <String, dynamic>{};
     final l$pageInfo = pageInfo;
     _resultData['pageInfo'] = l$pageInfo.toJson();
+    final l$edges = edges;
+    _resultData['edges'] = l$edges.map((e) => e.toJson()).toList();
     final l$nodes = nodes;
     _resultData['nodes'] = l$nodes.map((e) => e.toJson()).toList();
     return _resultData;
@@ -20747,8 +22177,13 @@ class Query$ListTransactions$transactions {
   @override
   int get hashCode {
     final l$pageInfo = pageInfo;
+    final l$edges = edges;
     final l$nodes = nodes;
-    return Object.hashAll([l$pageInfo, Object.hashAll(l$nodes.map((v) => v))]);
+    return Object.hashAll([
+      l$pageInfo,
+      Object.hashAll(l$edges.map((v) => v)),
+      Object.hashAll(l$nodes.map((v) => v)),
+    ]);
   }
 
   @override
@@ -20764,6 +22199,18 @@ class Query$ListTransactions$transactions {
     final lOther$pageInfo = other.pageInfo;
     if (l$pageInfo != lOther$pageInfo) {
       return false;
+    }
+    final l$edges = edges;
+    final lOther$edges = other.edges;
+    if (l$edges.length != lOther$edges.length) {
+      return false;
+    }
+    for (int i = 0; i < l$edges.length; i++) {
+      final l$edges$entry = l$edges[i];
+      final lOther$edges$entry = lOther$edges[i];
+      if (l$edges$entry != lOther$edges$entry) {
+        return false;
+      }
     }
     final l$nodes = nodes;
     final lOther$nodes = other.nodes;
@@ -20866,6 +22313,51 @@ class Query$ListTransactions$transactions$pageInfo {
     final l$endCursor = endCursor;
     final lOther$endCursor = other.endCursor;
     if (l$endCursor != lOther$endCursor) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Query$ListTransactions$transactions$edges {
+  Query$ListTransactions$transactions$edges({required this.cursor});
+
+  factory Query$ListTransactions$transactions$edges.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$cursor = json['cursor'];
+    return Query$ListTransactions$transactions$edges(
+      cursor: (l$cursor as String),
+    );
+  }
+
+  final String cursor;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$cursor = cursor;
+    _resultData['cursor'] = l$cursor;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$cursor = cursor;
+    return Object.hashAll([l$cursor]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ListTransactions$transactions$edges ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$cursor = cursor;
+    final lOther$cursor = other.cursor;
+    if (l$cursor != lOther$cursor) {
       return false;
     }
     return true;
@@ -21184,156 +22676,32 @@ const documentNodeQueryListEvents = DocumentNode(
                   ),
                 ),
                 FieldNode(
-                  name: NameNode(value: 'nodes'),
+                  name: NameNode(value: 'edges'),
                   alias: null,
                   arguments: [],
                   directives: [],
                   selectionSet: SelectionSetNode(
                     selections: [
                       FieldNode(
-                        name: NameNode(value: 'sequenceNumber'),
+                        name: NameNode(value: 'cursor'),
                         alias: null,
                         arguments: [],
                         directives: [],
                         selectionSet: null,
                       ),
-                      FieldNode(
-                        name: NameNode(value: 'sender'),
-                        alias: null,
-                        arguments: [],
+                    ],
+                  ),
+                ),
+                FieldNode(
+                  name: NameNode(value: 'nodes'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FragmentSpreadNode(
+                        name: NameNode(value: 'CoreListedEvent'),
                         directives: [],
-                        selectionSet: SelectionSetNode(
-                          selections: [
-                            FieldNode(
-                              name: NameNode(value: 'address'),
-                              alias: null,
-                              arguments: [],
-                              directives: [],
-                              selectionSet: null,
-                            ),
-                          ],
-                        ),
-                      ),
-                      FieldNode(
-                        name: NameNode(value: 'transactionModule'),
-                        alias: null,
-                        arguments: [],
-                        directives: [],
-                        selectionSet: SelectionSetNode(
-                          selections: [
-                            FieldNode(
-                              name: NameNode(value: 'name'),
-                              alias: null,
-                              arguments: [],
-                              directives: [],
-                              selectionSet: null,
-                            ),
-                            FieldNode(
-                              name: NameNode(value: 'package'),
-                              alias: null,
-                              arguments: [],
-                              directives: [],
-                              selectionSet: SelectionSetNode(
-                                selections: [
-                                  FieldNode(
-                                    name: NameNode(value: 'address'),
-                                    alias: null,
-                                    arguments: [],
-                                    directives: [],
-                                    selectionSet: null,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      FieldNode(
-                        name: NameNode(value: 'contents'),
-                        alias: null,
-                        arguments: [],
-                        directives: [],
-                        selectionSet: SelectionSetNode(
-                          selections: [
-                            FieldNode(
-                              name: NameNode(value: 'type'),
-                              alias: null,
-                              arguments: [],
-                              directives: [],
-                              selectionSet: SelectionSetNode(
-                                selections: [
-                                  FieldNode(
-                                    name: NameNode(value: 'repr'),
-                                    alias: null,
-                                    arguments: [],
-                                    directives: [],
-                                    selectionSet: null,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            FieldNode(
-                              name: NameNode(value: 'json'),
-                              alias: null,
-                              arguments: [],
-                              directives: [],
-                              selectionSet: null,
-                            ),
-                            FieldNode(
-                              name: NameNode(value: 'bcs'),
-                              alias: null,
-                              arguments: [],
-                              directives: [],
-                              selectionSet: null,
-                            ),
-                          ],
-                        ),
-                      ),
-                      FieldNode(
-                        name: NameNode(value: 'transaction'),
-                        alias: null,
-                        arguments: [],
-                        directives: [],
-                        selectionSet: SelectionSetNode(
-                          selections: [
-                            FieldNode(
-                              name: NameNode(value: 'digest'),
-                              alias: null,
-                              arguments: [],
-                              directives: [],
-                              selectionSet: null,
-                            ),
-                            FieldNode(
-                              name: NameNode(value: 'effects'),
-                              alias: null,
-                              arguments: [],
-                              directives: [],
-                              selectionSet: SelectionSetNode(
-                                selections: [
-                                  FieldNode(
-                                    name: NameNode(value: 'checkpoint'),
-                                    alias: null,
-                                    arguments: [],
-                                    directives: [],
-                                    selectionSet: SelectionSetNode(
-                                      selections: [
-                                        FieldNode(
-                                          name: NameNode(
-                                            value: 'sequenceNumber',
-                                          ),
-                                          alias: null,
-                                          arguments: [],
-                                          directives: [],
-                                          selectionSet: null,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
                     ],
                   ),
@@ -21344,24 +22712,36 @@ const documentNodeQueryListEvents = DocumentNode(
         ],
       ),
     ),
+    fragmentDefinitionCoreListedEvent,
   ],
 );
 
 class Query$ListEvents$events {
-  Query$ListEvents$events({required this.pageInfo, required this.nodes});
+  Query$ListEvents$events({
+    required this.pageInfo,
+    required this.edges,
+    required this.nodes,
+  });
 
   factory Query$ListEvents$events.fromJson(Map<String, dynamic> json) {
     final l$pageInfo = json['pageInfo'];
+    final l$edges = json['edges'];
     final l$nodes = json['nodes'];
     return Query$ListEvents$events(
       pageInfo: Query$ListEvents$events$pageInfo.fromJson(
         (l$pageInfo as Map<String, dynamic>),
       ),
-      nodes: (l$nodes as List<dynamic>)
+      edges: (l$edges as List<dynamic>)
           .map(
-            (e) => Query$ListEvents$events$nodes.fromJson(
+            (e) => Query$ListEvents$events$edges.fromJson(
               (e as Map<String, dynamic>),
             ),
+          )
+          .toList(),
+      nodes: (l$nodes as List<dynamic>)
+          .map(
+            (e) =>
+                Fragment$CoreListedEvent.fromJson((e as Map<String, dynamic>)),
           )
           .toList(),
     );
@@ -21369,12 +22749,16 @@ class Query$ListEvents$events {
 
   final Query$ListEvents$events$pageInfo pageInfo;
 
-  final List<Query$ListEvents$events$nodes> nodes;
+  final List<Query$ListEvents$events$edges> edges;
+
+  final List<Fragment$CoreListedEvent> nodes;
 
   Map<String, dynamic> toJson() {
     final _resultData = <String, dynamic>{};
     final l$pageInfo = pageInfo;
     _resultData['pageInfo'] = l$pageInfo.toJson();
+    final l$edges = edges;
+    _resultData['edges'] = l$edges.map((e) => e.toJson()).toList();
     final l$nodes = nodes;
     _resultData['nodes'] = l$nodes.map((e) => e.toJson()).toList();
     return _resultData;
@@ -21383,8 +22767,13 @@ class Query$ListEvents$events {
   @override
   int get hashCode {
     final l$pageInfo = pageInfo;
+    final l$edges = edges;
     final l$nodes = nodes;
-    return Object.hashAll([l$pageInfo, Object.hashAll(l$nodes.map((v) => v))]);
+    return Object.hashAll([
+      l$pageInfo,
+      Object.hashAll(l$edges.map((v) => v)),
+      Object.hashAll(l$nodes.map((v) => v)),
+    ]);
   }
 
   @override
@@ -21399,6 +22788,18 @@ class Query$ListEvents$events {
     final lOther$pageInfo = other.pageInfo;
     if (l$pageInfo != lOther$pageInfo) {
       return false;
+    }
+    final l$edges = edges;
+    final lOther$edges = other.edges;
+    if (l$edges.length != lOther$edges.length) {
+      return false;
+    }
+    for (int i = 0; i < l$edges.length; i++) {
+      final l$edges$entry = l$edges[i];
+      final lOther$edges$entry = lOther$edges[i];
+      if (l$edges$entry != lOther$edges$entry) {
+        return false;
+      }
     }
     final l$nodes = nodes;
     final lOther$nodes = other.nodes;
@@ -21505,85 +22906,27 @@ class Query$ListEvents$events$pageInfo {
   }
 }
 
-class Query$ListEvents$events$nodes {
-  Query$ListEvents$events$nodes({
-    required this.sequenceNumber,
-    this.sender,
-    this.transactionModule,
-    this.contents,
-    this.transaction,
-  });
+class Query$ListEvents$events$edges {
+  Query$ListEvents$events$edges({required this.cursor});
 
-  factory Query$ListEvents$events$nodes.fromJson(Map<String, dynamic> json) {
-    final l$sequenceNumber = json['sequenceNumber'];
-    final l$sender = json['sender'];
-    final l$transactionModule = json['transactionModule'];
-    final l$contents = json['contents'];
-    final l$transaction = json['transaction'];
-    return Query$ListEvents$events$nodes(
-      sequenceNumber: (l$sequenceNumber as int),
-      sender: l$sender == null
-          ? null
-          : Query$ListEvents$events$nodes$sender.fromJson(
-              (l$sender as Map<String, dynamic>),
-            ),
-      transactionModule: l$transactionModule == null
-          ? null
-          : Query$ListEvents$events$nodes$transactionModule.fromJson(
-              (l$transactionModule as Map<String, dynamic>),
-            ),
-      contents: l$contents == null
-          ? null
-          : Query$ListEvents$events$nodes$contents.fromJson(
-              (l$contents as Map<String, dynamic>),
-            ),
-      transaction: l$transaction == null
-          ? null
-          : Query$ListEvents$events$nodes$transaction.fromJson(
-              (l$transaction as Map<String, dynamic>),
-            ),
-    );
+  factory Query$ListEvents$events$edges.fromJson(Map<String, dynamic> json) {
+    final l$cursor = json['cursor'];
+    return Query$ListEvents$events$edges(cursor: (l$cursor as String));
   }
 
-  final int sequenceNumber;
-
-  final Query$ListEvents$events$nodes$sender? sender;
-
-  final Query$ListEvents$events$nodes$transactionModule? transactionModule;
-
-  final Query$ListEvents$events$nodes$contents? contents;
-
-  final Query$ListEvents$events$nodes$transaction? transaction;
+  final String cursor;
 
   Map<String, dynamic> toJson() {
     final _resultData = <String, dynamic>{};
-    final l$sequenceNumber = sequenceNumber;
-    _resultData['sequenceNumber'] = l$sequenceNumber;
-    final l$sender = sender;
-    _resultData['sender'] = l$sender?.toJson();
-    final l$transactionModule = transactionModule;
-    _resultData['transactionModule'] = l$transactionModule?.toJson();
-    final l$contents = contents;
-    _resultData['contents'] = l$contents?.toJson();
-    final l$transaction = transaction;
-    _resultData['transaction'] = l$transaction?.toJson();
+    final l$cursor = cursor;
+    _resultData['cursor'] = l$cursor;
     return _resultData;
   }
 
   @override
   int get hashCode {
-    final l$sequenceNumber = sequenceNumber;
-    final l$sender = sender;
-    final l$transactionModule = transactionModule;
-    final l$contents = contents;
-    final l$transaction = transaction;
-    return Object.hashAll([
-      l$sequenceNumber,
-      l$sender,
-      l$transactionModule,
-      l$contents,
-      l$transaction,
-    ]);
+    final l$cursor = cursor;
+    return Object.hashAll([l$cursor]);
   }
 
   @override
@@ -21591,467 +22934,13 @@ class Query$ListEvents$events$nodes {
     if (identical(this, other)) {
       return true;
     }
-    if (other is! Query$ListEvents$events$nodes ||
+    if (other is! Query$ListEvents$events$edges ||
         runtimeType != other.runtimeType) {
       return false;
     }
-    final l$sequenceNumber = sequenceNumber;
-    final lOther$sequenceNumber = other.sequenceNumber;
-    if (l$sequenceNumber != lOther$sequenceNumber) {
-      return false;
-    }
-    final l$sender = sender;
-    final lOther$sender = other.sender;
-    if (l$sender != lOther$sender) {
-      return false;
-    }
-    final l$transactionModule = transactionModule;
-    final lOther$transactionModule = other.transactionModule;
-    if (l$transactionModule != lOther$transactionModule) {
-      return false;
-    }
-    final l$contents = contents;
-    final lOther$contents = other.contents;
-    if (l$contents != lOther$contents) {
-      return false;
-    }
-    final l$transaction = transaction;
-    final lOther$transaction = other.transaction;
-    if (l$transaction != lOther$transaction) {
-      return false;
-    }
-    return true;
-  }
-}
-
-class Query$ListEvents$events$nodes$sender {
-  Query$ListEvents$events$nodes$sender({required this.address});
-
-  factory Query$ListEvents$events$nodes$sender.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final l$address = json['address'];
-    return Query$ListEvents$events$nodes$sender(address: (l$address as String));
-  }
-
-  final String address;
-
-  Map<String, dynamic> toJson() {
-    final _resultData = <String, dynamic>{};
-    final l$address = address;
-    _resultData['address'] = l$address;
-    return _resultData;
-  }
-
-  @override
-  int get hashCode {
-    final l$address = address;
-    return Object.hashAll([l$address]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is! Query$ListEvents$events$nodes$sender ||
-        runtimeType != other.runtimeType) {
-      return false;
-    }
-    final l$address = address;
-    final lOther$address = other.address;
-    if (l$address != lOther$address) {
-      return false;
-    }
-    return true;
-  }
-}
-
-class Query$ListEvents$events$nodes$transactionModule {
-  Query$ListEvents$events$nodes$transactionModule({
-    required this.name,
-    this.package,
-  });
-
-  factory Query$ListEvents$events$nodes$transactionModule.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final l$name = json['name'];
-    final l$package = json['package'];
-    return Query$ListEvents$events$nodes$transactionModule(
-      name: (l$name as String),
-      package: l$package == null
-          ? null
-          : Query$ListEvents$events$nodes$transactionModule$package.fromJson(
-              (l$package as Map<String, dynamic>),
-            ),
-    );
-  }
-
-  final String name;
-
-  final Query$ListEvents$events$nodes$transactionModule$package? package;
-
-  Map<String, dynamic> toJson() {
-    final _resultData = <String, dynamic>{};
-    final l$name = name;
-    _resultData['name'] = l$name;
-    final l$package = package;
-    _resultData['package'] = l$package?.toJson();
-    return _resultData;
-  }
-
-  @override
-  int get hashCode {
-    final l$name = name;
-    final l$package = package;
-    return Object.hashAll([l$name, l$package]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is! Query$ListEvents$events$nodes$transactionModule ||
-        runtimeType != other.runtimeType) {
-      return false;
-    }
-    final l$name = name;
-    final lOther$name = other.name;
-    if (l$name != lOther$name) {
-      return false;
-    }
-    final l$package = package;
-    final lOther$package = other.package;
-    if (l$package != lOther$package) {
-      return false;
-    }
-    return true;
-  }
-}
-
-class Query$ListEvents$events$nodes$transactionModule$package {
-  Query$ListEvents$events$nodes$transactionModule$package({
-    required this.address,
-  });
-
-  factory Query$ListEvents$events$nodes$transactionModule$package.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final l$address = json['address'];
-    return Query$ListEvents$events$nodes$transactionModule$package(
-      address: (l$address as String),
-    );
-  }
-
-  final String address;
-
-  Map<String, dynamic> toJson() {
-    final _resultData = <String, dynamic>{};
-    final l$address = address;
-    _resultData['address'] = l$address;
-    return _resultData;
-  }
-
-  @override
-  int get hashCode {
-    final l$address = address;
-    return Object.hashAll([l$address]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is! Query$ListEvents$events$nodes$transactionModule$package ||
-        runtimeType != other.runtimeType) {
-      return false;
-    }
-    final l$address = address;
-    final lOther$address = other.address;
-    if (l$address != lOther$address) {
-      return false;
-    }
-    return true;
-  }
-}
-
-class Query$ListEvents$events$nodes$contents {
-  Query$ListEvents$events$nodes$contents({this.type, this.json, this.bcs});
-
-  factory Query$ListEvents$events$nodes$contents.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final l$type = json['type'];
-    final l$json = json['json'];
-    final l$bcs = json['bcs'];
-    return Query$ListEvents$events$nodes$contents(
-      type: l$type == null
-          ? null
-          : Query$ListEvents$events$nodes$contents$type.fromJson(
-              (l$type as Map<String, dynamic>),
-            ),
-      json: (l$json as Map<String, dynamic>?),
-      bcs: (l$bcs as String?),
-    );
-  }
-
-  final Query$ListEvents$events$nodes$contents$type? type;
-
-  final Map<String, dynamic>? json;
-
-  final String? bcs;
-
-  Map<String, dynamic> toJson() {
-    final _resultData = <String, dynamic>{};
-    final l$type = type;
-    _resultData['type'] = l$type?.toJson();
-    final l$json = json;
-    _resultData['json'] = l$json;
-    final l$bcs = bcs;
-    _resultData['bcs'] = l$bcs;
-    return _resultData;
-  }
-
-  @override
-  int get hashCode {
-    final l$type = type;
-    final l$json = json;
-    final l$bcs = bcs;
-    return Object.hashAll([l$type, l$json, l$bcs]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is! Query$ListEvents$events$nodes$contents ||
-        runtimeType != other.runtimeType) {
-      return false;
-    }
-    final l$type = type;
-    final lOther$type = other.type;
-    if (l$type != lOther$type) {
-      return false;
-    }
-    final l$json = json;
-    final lOther$json = other.json;
-    if (l$json != lOther$json) {
-      return false;
-    }
-    final l$bcs = bcs;
-    final lOther$bcs = other.bcs;
-    if (l$bcs != lOther$bcs) {
-      return false;
-    }
-    return true;
-  }
-}
-
-class Query$ListEvents$events$nodes$contents$type {
-  Query$ListEvents$events$nodes$contents$type({required this.repr});
-
-  factory Query$ListEvents$events$nodes$contents$type.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final l$repr = json['repr'];
-    return Query$ListEvents$events$nodes$contents$type(
-      repr: (l$repr as String),
-    );
-  }
-
-  final String repr;
-
-  Map<String, dynamic> toJson() {
-    final _resultData = <String, dynamic>{};
-    final l$repr = repr;
-    _resultData['repr'] = l$repr;
-    return _resultData;
-  }
-
-  @override
-  int get hashCode {
-    final l$repr = repr;
-    return Object.hashAll([l$repr]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is! Query$ListEvents$events$nodes$contents$type ||
-        runtimeType != other.runtimeType) {
-      return false;
-    }
-    final l$repr = repr;
-    final lOther$repr = other.repr;
-    if (l$repr != lOther$repr) {
-      return false;
-    }
-    return true;
-  }
-}
-
-class Query$ListEvents$events$nodes$transaction {
-  Query$ListEvents$events$nodes$transaction({
-    required this.digest,
-    this.effects,
-  });
-
-  factory Query$ListEvents$events$nodes$transaction.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final l$digest = json['digest'];
-    final l$effects = json['effects'];
-    return Query$ListEvents$events$nodes$transaction(
-      digest: (l$digest as String),
-      effects: l$effects == null
-          ? null
-          : Query$ListEvents$events$nodes$transaction$effects.fromJson(
-              (l$effects as Map<String, dynamic>),
-            ),
-    );
-  }
-
-  final String digest;
-
-  final Query$ListEvents$events$nodes$transaction$effects? effects;
-
-  Map<String, dynamic> toJson() {
-    final _resultData = <String, dynamic>{};
-    final l$digest = digest;
-    _resultData['digest'] = l$digest;
-    final l$effects = effects;
-    _resultData['effects'] = l$effects?.toJson();
-    return _resultData;
-  }
-
-  @override
-  int get hashCode {
-    final l$digest = digest;
-    final l$effects = effects;
-    return Object.hashAll([l$digest, l$effects]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is! Query$ListEvents$events$nodes$transaction ||
-        runtimeType != other.runtimeType) {
-      return false;
-    }
-    final l$digest = digest;
-    final lOther$digest = other.digest;
-    if (l$digest != lOther$digest) {
-      return false;
-    }
-    final l$effects = effects;
-    final lOther$effects = other.effects;
-    if (l$effects != lOther$effects) {
-      return false;
-    }
-    return true;
-  }
-}
-
-class Query$ListEvents$events$nodes$transaction$effects {
-  Query$ListEvents$events$nodes$transaction$effects({this.checkpoint});
-
-  factory Query$ListEvents$events$nodes$transaction$effects.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final l$checkpoint = json['checkpoint'];
-    return Query$ListEvents$events$nodes$transaction$effects(
-      checkpoint: l$checkpoint == null
-          ? null
-          : Query$ListEvents$events$nodes$transaction$effects$checkpoint.fromJson(
-              (l$checkpoint as Map<String, dynamic>),
-            ),
-    );
-  }
-
-  final Query$ListEvents$events$nodes$transaction$effects$checkpoint?
-  checkpoint;
-
-  Map<String, dynamic> toJson() {
-    final _resultData = <String, dynamic>{};
-    final l$checkpoint = checkpoint;
-    _resultData['checkpoint'] = l$checkpoint?.toJson();
-    return _resultData;
-  }
-
-  @override
-  int get hashCode {
-    final l$checkpoint = checkpoint;
-    return Object.hashAll([l$checkpoint]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other is! Query$ListEvents$events$nodes$transaction$effects ||
-        runtimeType != other.runtimeType) {
-      return false;
-    }
-    final l$checkpoint = checkpoint;
-    final lOther$checkpoint = other.checkpoint;
-    if (l$checkpoint != lOther$checkpoint) {
-      return false;
-    }
-    return true;
-  }
-}
-
-class Query$ListEvents$events$nodes$transaction$effects$checkpoint {
-  Query$ListEvents$events$nodes$transaction$effects$checkpoint({
-    required this.sequenceNumber,
-  });
-
-  factory Query$ListEvents$events$nodes$transaction$effects$checkpoint.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final l$sequenceNumber = json['sequenceNumber'];
-    return Query$ListEvents$events$nodes$transaction$effects$checkpoint(
-      sequenceNumber: (l$sequenceNumber as int),
-    );
-  }
-
-  final int sequenceNumber;
-
-  Map<String, dynamic> toJson() {
-    final _resultData = <String, dynamic>{};
-    final l$sequenceNumber = sequenceNumber;
-    _resultData['sequenceNumber'] = l$sequenceNumber;
-    return _resultData;
-  }
-
-  @override
-  int get hashCode {
-    final l$sequenceNumber = sequenceNumber;
-    return Object.hashAll([l$sequenceNumber]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other
-            is! Query$ListEvents$events$nodes$transaction$effects$checkpoint ||
-        runtimeType != other.runtimeType) {
-      return false;
-    }
-    final l$sequenceNumber = sequenceNumber;
-    final lOther$sequenceNumber = other.sequenceNumber;
-    if (l$sequenceNumber != lOther$sequenceNumber) {
+    final l$cursor = cursor;
+    final lOther$cursor = other.cursor;
+    if (l$cursor != lOther$cursor) {
       return false;
     }
     return true;
@@ -23056,6 +23945,3882 @@ class Query$ResolveTransaction$simulateTransaction$effects$transaction$effects$e
     final l$name = name;
     final lOther$name = other.name;
     if (l$name != lOther$name) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Variables$Query$ListCheckpoints {
+  factory Variables$Query$ListCheckpoints({
+    Input$CheckpointFilter? filter,
+    int? first,
+    String? after,
+    int? last,
+    String? before,
+  }) => Variables$Query$ListCheckpoints._({
+    if (filter != null) r'filter': filter,
+    if (first != null) r'first': first,
+    if (after != null) r'after': after,
+    if (last != null) r'last': last,
+    if (before != null) r'before': before,
+  });
+
+  Variables$Query$ListCheckpoints._(this._$data);
+
+  factory Variables$Query$ListCheckpoints.fromJson(Map<String, dynamic> data) {
+    final result$data = <String, dynamic>{};
+    if (data.containsKey('filter')) {
+      final l$filter = data['filter'];
+      result$data['filter'] = l$filter == null
+          ? null
+          : Input$CheckpointFilter.fromJson((l$filter as Map<String, dynamic>));
+    }
+    if (data.containsKey('first')) {
+      final l$first = data['first'];
+      result$data['first'] = (l$first as int?);
+    }
+    if (data.containsKey('after')) {
+      final l$after = data['after'];
+      result$data['after'] = (l$after as String?);
+    }
+    if (data.containsKey('last')) {
+      final l$last = data['last'];
+      result$data['last'] = (l$last as int?);
+    }
+    if (data.containsKey('before')) {
+      final l$before = data['before'];
+      result$data['before'] = (l$before as String?);
+    }
+    return Variables$Query$ListCheckpoints._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  Input$CheckpointFilter? get filter =>
+      (_$data['filter'] as Input$CheckpointFilter?);
+
+  int? get first => (_$data['first'] as int?);
+
+  String? get after => (_$data['after'] as String?);
+
+  int? get last => (_$data['last'] as int?);
+
+  String? get before => (_$data['before'] as String?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    if (_$data.containsKey('filter')) {
+      final l$filter = filter;
+      result$data['filter'] = l$filter?.toJson();
+    }
+    if (_$data.containsKey('first')) {
+      final l$first = first;
+      result$data['first'] = l$first;
+    }
+    if (_$data.containsKey('after')) {
+      final l$after = after;
+      result$data['after'] = l$after;
+    }
+    if (_$data.containsKey('last')) {
+      final l$last = last;
+      result$data['last'] = l$last;
+    }
+    if (_$data.containsKey('before')) {
+      final l$before = before;
+      result$data['before'] = l$before;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Variables$Query$ListCheckpoints ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$filter = filter;
+    final lOther$filter = other.filter;
+    if (_$data.containsKey('filter') != other._$data.containsKey('filter')) {
+      return false;
+    }
+    if (l$filter != lOther$filter) {
+      return false;
+    }
+    final l$first = first;
+    final lOther$first = other.first;
+    if (_$data.containsKey('first') != other._$data.containsKey('first')) {
+      return false;
+    }
+    if (l$first != lOther$first) {
+      return false;
+    }
+    final l$after = after;
+    final lOther$after = other.after;
+    if (_$data.containsKey('after') != other._$data.containsKey('after')) {
+      return false;
+    }
+    if (l$after != lOther$after) {
+      return false;
+    }
+    final l$last = last;
+    final lOther$last = other.last;
+    if (_$data.containsKey('last') != other._$data.containsKey('last')) {
+      return false;
+    }
+    if (l$last != lOther$last) {
+      return false;
+    }
+    final l$before = before;
+    final lOther$before = other.before;
+    if (_$data.containsKey('before') != other._$data.containsKey('before')) {
+      return false;
+    }
+    if (l$before != lOther$before) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$filter = filter;
+    final l$first = first;
+    final l$after = after;
+    final l$last = last;
+    final l$before = before;
+    return Object.hashAll([
+      _$data.containsKey('filter') ? l$filter : const {},
+      _$data.containsKey('first') ? l$first : const {},
+      _$data.containsKey('after') ? l$after : const {},
+      _$data.containsKey('last') ? l$last : const {},
+      _$data.containsKey('before') ? l$before : const {},
+    ]);
+  }
+}
+
+class Query$ListCheckpoints {
+  Query$ListCheckpoints({this.checkpoints});
+
+  factory Query$ListCheckpoints.fromJson(Map<String, dynamic> json) {
+    final l$checkpoints = json['checkpoints'];
+    return Query$ListCheckpoints(
+      checkpoints: l$checkpoints == null
+          ? null
+          : Query$ListCheckpoints$checkpoints.fromJson(
+              (l$checkpoints as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final Query$ListCheckpoints$checkpoints? checkpoints;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$checkpoints = checkpoints;
+    _resultData['checkpoints'] = l$checkpoints?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$checkpoints = checkpoints;
+    return Object.hashAll([l$checkpoints]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ListCheckpoints || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$checkpoints = checkpoints;
+    final lOther$checkpoints = other.checkpoints;
+    if (l$checkpoints != lOther$checkpoints) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const documentNodeQueryListCheckpoints = DocumentNode(
+  definitions: [
+    OperationDefinitionNode(
+      type: OperationType.query,
+      name: NameNode(value: 'ListCheckpoints'),
+      variableDefinitions: [
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'filter')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'CheckpointFilter'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'first')),
+          type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'after')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'last')),
+          type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'before')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+      ],
+      directives: [],
+      selectionSet: SelectionSetNode(
+        selections: [
+          FieldNode(
+            name: NameNode(value: 'checkpoints'),
+            alias: null,
+            arguments: [
+              ArgumentNode(
+                name: NameNode(value: 'filter'),
+                value: VariableNode(name: NameNode(value: 'filter')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'first'),
+                value: VariableNode(name: NameNode(value: 'first')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'after'),
+                value: VariableNode(name: NameNode(value: 'after')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'last'),
+                value: VariableNode(name: NameNode(value: 'last')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'before'),
+                value: VariableNode(name: NameNode(value: 'before')),
+              ),
+            ],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'pageInfo'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FieldNode(
+                        name: NameNode(value: 'hasNextPage'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: null,
+                      ),
+                      FieldNode(
+                        name: NameNode(value: 'hasPreviousPage'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: null,
+                      ),
+                      FieldNode(
+                        name: NameNode(value: 'startCursor'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: null,
+                      ),
+                      FieldNode(
+                        name: NameNode(value: 'endCursor'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: null,
+                      ),
+                    ],
+                  ),
+                ),
+                FieldNode(
+                  name: NameNode(value: 'edges'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FieldNode(
+                        name: NameNode(value: 'cursor'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: null,
+                      ),
+                      FieldNode(
+                        name: NameNode(value: 'node'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: SelectionSetNode(
+                          selections: [
+                            FragmentSpreadNode(
+                              name: NameNode(value: 'CoreCheckpointFields'),
+                              directives: [],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    fragmentDefinitionCoreCheckpointFields,
+  ],
+);
+
+class Query$ListCheckpoints$checkpoints {
+  Query$ListCheckpoints$checkpoints({
+    required this.pageInfo,
+    required this.edges,
+  });
+
+  factory Query$ListCheckpoints$checkpoints.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$pageInfo = json['pageInfo'];
+    final l$edges = json['edges'];
+    return Query$ListCheckpoints$checkpoints(
+      pageInfo: Query$ListCheckpoints$checkpoints$pageInfo.fromJson(
+        (l$pageInfo as Map<String, dynamic>),
+      ),
+      edges: (l$edges as List<dynamic>)
+          .map(
+            (e) => Query$ListCheckpoints$checkpoints$edges.fromJson(
+              (e as Map<String, dynamic>),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  final Query$ListCheckpoints$checkpoints$pageInfo pageInfo;
+
+  final List<Query$ListCheckpoints$checkpoints$edges> edges;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$pageInfo = pageInfo;
+    _resultData['pageInfo'] = l$pageInfo.toJson();
+    final l$edges = edges;
+    _resultData['edges'] = l$edges.map((e) => e.toJson()).toList();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$pageInfo = pageInfo;
+    final l$edges = edges;
+    return Object.hashAll([l$pageInfo, Object.hashAll(l$edges.map((v) => v))]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ListCheckpoints$checkpoints ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$pageInfo = pageInfo;
+    final lOther$pageInfo = other.pageInfo;
+    if (l$pageInfo != lOther$pageInfo) {
+      return false;
+    }
+    final l$edges = edges;
+    final lOther$edges = other.edges;
+    if (l$edges.length != lOther$edges.length) {
+      return false;
+    }
+    for (int i = 0; i < l$edges.length; i++) {
+      final l$edges$entry = l$edges[i];
+      final lOther$edges$entry = lOther$edges[i];
+      if (l$edges$entry != lOther$edges$entry) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
+class Query$ListCheckpoints$checkpoints$pageInfo {
+  Query$ListCheckpoints$checkpoints$pageInfo({
+    required this.hasNextPage,
+    required this.hasPreviousPage,
+    this.startCursor,
+    this.endCursor,
+  });
+
+  factory Query$ListCheckpoints$checkpoints$pageInfo.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$hasNextPage = json['hasNextPage'];
+    final l$hasPreviousPage = json['hasPreviousPage'];
+    final l$startCursor = json['startCursor'];
+    final l$endCursor = json['endCursor'];
+    return Query$ListCheckpoints$checkpoints$pageInfo(
+      hasNextPage: (l$hasNextPage as bool),
+      hasPreviousPage: (l$hasPreviousPage as bool),
+      startCursor: (l$startCursor as String?),
+      endCursor: (l$endCursor as String?),
+    );
+  }
+
+  final bool hasNextPage;
+
+  final bool hasPreviousPage;
+
+  final String? startCursor;
+
+  final String? endCursor;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$hasNextPage = hasNextPage;
+    _resultData['hasNextPage'] = l$hasNextPage;
+    final l$hasPreviousPage = hasPreviousPage;
+    _resultData['hasPreviousPage'] = l$hasPreviousPage;
+    final l$startCursor = startCursor;
+    _resultData['startCursor'] = l$startCursor;
+    final l$endCursor = endCursor;
+    _resultData['endCursor'] = l$endCursor;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$hasNextPage = hasNextPage;
+    final l$hasPreviousPage = hasPreviousPage;
+    final l$startCursor = startCursor;
+    final l$endCursor = endCursor;
+    return Object.hashAll([
+      l$hasNextPage,
+      l$hasPreviousPage,
+      l$startCursor,
+      l$endCursor,
+    ]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ListCheckpoints$checkpoints$pageInfo ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$hasNextPage = hasNextPage;
+    final lOther$hasNextPage = other.hasNextPage;
+    if (l$hasNextPage != lOther$hasNextPage) {
+      return false;
+    }
+    final l$hasPreviousPage = hasPreviousPage;
+    final lOther$hasPreviousPage = other.hasPreviousPage;
+    if (l$hasPreviousPage != lOther$hasPreviousPage) {
+      return false;
+    }
+    final l$startCursor = startCursor;
+    final lOther$startCursor = other.startCursor;
+    if (l$startCursor != lOther$startCursor) {
+      return false;
+    }
+    final l$endCursor = endCursor;
+    final lOther$endCursor = other.endCursor;
+    if (l$endCursor != lOther$endCursor) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Query$ListCheckpoints$checkpoints$edges {
+  Query$ListCheckpoints$checkpoints$edges({
+    required this.cursor,
+    required this.node,
+  });
+
+  factory Query$ListCheckpoints$checkpoints$edges.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$cursor = json['cursor'];
+    final l$node = json['node'];
+    return Query$ListCheckpoints$checkpoints$edges(
+      cursor: (l$cursor as String),
+      node: Fragment$CoreCheckpointFields.fromJson(
+        (l$node as Map<String, dynamic>),
+      ),
+    );
+  }
+
+  final String cursor;
+
+  final Fragment$CoreCheckpointFields node;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$cursor = cursor;
+    _resultData['cursor'] = l$cursor;
+    final l$node = node;
+    _resultData['node'] = l$node.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$cursor = cursor;
+    final l$node = node;
+    return Object.hashAll([l$cursor, l$node]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ListCheckpoints$checkpoints$edges ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$cursor = cursor;
+    final lOther$cursor = other.cursor;
+    if (l$cursor != lOther$cursor) {
+      return false;
+    }
+    final l$node = node;
+    final lOther$node = other.node;
+    if (l$node != lOther$node) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Variables$Query$VerifySignature {
+  factory Variables$Query$VerifySignature({
+    required String message,
+    required String signature,
+    required Enum$IntentScope intentScope,
+    required String author,
+    bool? checkAddressAliases,
+  }) => Variables$Query$VerifySignature._({
+    r'message': message,
+    r'signature': signature,
+    r'intentScope': intentScope,
+    r'author': author,
+    if (checkAddressAliases != null)
+      r'checkAddressAliases': checkAddressAliases,
+  });
+
+  Variables$Query$VerifySignature._(this._$data);
+
+  factory Variables$Query$VerifySignature.fromJson(Map<String, dynamic> data) {
+    final result$data = <String, dynamic>{};
+    final l$message = data['message'];
+    result$data['message'] = (l$message as String);
+    final l$signature = data['signature'];
+    result$data['signature'] = (l$signature as String);
+    final l$intentScope = data['intentScope'];
+    result$data['intentScope'] = fromJson$Enum$IntentScope(
+      (l$intentScope as String),
+    );
+    final l$author = data['author'];
+    result$data['author'] = (l$author as String);
+    if (data.containsKey('checkAddressAliases')) {
+      final l$checkAddressAliases = data['checkAddressAliases'];
+      result$data['checkAddressAliases'] = (l$checkAddressAliases as bool?);
+    }
+    return Variables$Query$VerifySignature._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  String get message => (_$data['message'] as String);
+
+  String get signature => (_$data['signature'] as String);
+
+  Enum$IntentScope get intentScope =>
+      (_$data['intentScope'] as Enum$IntentScope);
+
+  String get author => (_$data['author'] as String);
+
+  bool? get checkAddressAliases => (_$data['checkAddressAliases'] as bool?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    final l$message = message;
+    result$data['message'] = l$message;
+    final l$signature = signature;
+    result$data['signature'] = l$signature;
+    final l$intentScope = intentScope;
+    result$data['intentScope'] = toJson$Enum$IntentScope(l$intentScope);
+    final l$author = author;
+    result$data['author'] = l$author;
+    if (_$data.containsKey('checkAddressAliases')) {
+      final l$checkAddressAliases = checkAddressAliases;
+      result$data['checkAddressAliases'] = l$checkAddressAliases;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Variables$Query$VerifySignature ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$message = message;
+    final lOther$message = other.message;
+    if (l$message != lOther$message) {
+      return false;
+    }
+    final l$signature = signature;
+    final lOther$signature = other.signature;
+    if (l$signature != lOther$signature) {
+      return false;
+    }
+    final l$intentScope = intentScope;
+    final lOther$intentScope = other.intentScope;
+    if (l$intentScope != lOther$intentScope) {
+      return false;
+    }
+    final l$author = author;
+    final lOther$author = other.author;
+    if (l$author != lOther$author) {
+      return false;
+    }
+    final l$checkAddressAliases = checkAddressAliases;
+    final lOther$checkAddressAliases = other.checkAddressAliases;
+    if (_$data.containsKey('checkAddressAliases') !=
+        other._$data.containsKey('checkAddressAliases')) {
+      return false;
+    }
+    if (l$checkAddressAliases != lOther$checkAddressAliases) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$message = message;
+    final l$signature = signature;
+    final l$intentScope = intentScope;
+    final l$author = author;
+    final l$checkAddressAliases = checkAddressAliases;
+    return Object.hashAll([
+      l$message,
+      l$signature,
+      l$intentScope,
+      l$author,
+      _$data.containsKey('checkAddressAliases')
+          ? l$checkAddressAliases
+          : const {},
+    ]);
+  }
+}
+
+class Query$VerifySignature {
+  Query$VerifySignature({this.verifySignature});
+
+  factory Query$VerifySignature.fromJson(Map<String, dynamic> json) {
+    final l$verifySignature = json['verifySignature'];
+    return Query$VerifySignature(
+      verifySignature: l$verifySignature == null
+          ? null
+          : Query$VerifySignature$verifySignature.fromJson(
+              (l$verifySignature as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final Query$VerifySignature$verifySignature? verifySignature;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$verifySignature = verifySignature;
+    _resultData['verifySignature'] = l$verifySignature?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$verifySignature = verifySignature;
+    return Object.hashAll([l$verifySignature]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$VerifySignature || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$verifySignature = verifySignature;
+    final lOther$verifySignature = other.verifySignature;
+    if (l$verifySignature != lOther$verifySignature) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const documentNodeQueryVerifySignature = DocumentNode(
+  definitions: [
+    OperationDefinitionNode(
+      type: OperationType.query,
+      name: NameNode(value: 'VerifySignature'),
+      variableDefinitions: [
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'message')),
+          type: NamedTypeNode(name: NameNode(value: 'Base64'), isNonNull: true),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'signature')),
+          type: NamedTypeNode(name: NameNode(value: 'Base64'), isNonNull: true),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'intentScope')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'IntentScope'),
+            isNonNull: true,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'author')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'SuiAddress'),
+            isNonNull: true,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'checkAddressAliases')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+      ],
+      directives: [],
+      selectionSet: SelectionSetNode(
+        selections: [
+          FieldNode(
+            name: NameNode(value: 'verifySignature'),
+            alias: null,
+            arguments: [
+              ArgumentNode(
+                name: NameNode(value: 'message'),
+                value: VariableNode(name: NameNode(value: 'message')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'signature'),
+                value: VariableNode(name: NameNode(value: 'signature')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'intentScope'),
+                value: VariableNode(name: NameNode(value: 'intentScope')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'author'),
+                value: VariableNode(name: NameNode(value: 'author')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'checkAddressAliases'),
+                value: VariableNode(
+                  name: NameNode(value: 'checkAddressAliases'),
+                ),
+              ),
+            ],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'success'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: null,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  ],
+);
+
+class Query$VerifySignature$verifySignature {
+  Query$VerifySignature$verifySignature({this.success});
+
+  factory Query$VerifySignature$verifySignature.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$success = json['success'];
+    return Query$VerifySignature$verifySignature(success: (l$success as bool?));
+  }
+
+  final bool? success;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$success = success;
+    _resultData['success'] = l$success;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$success = success;
+    return Object.hashAll([l$success]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$VerifySignature$verifySignature ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$success = success;
+    final lOther$success = other.success;
+    if (l$success != lOther$success) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Query$LedgerStreamState {
+  Query$LedgerStreamState({required this.chainIdentifier, this.checkpoint});
+
+  factory Query$LedgerStreamState.fromJson(Map<String, dynamic> json) {
+    final l$chainIdentifier = json['chainIdentifier'];
+    final l$checkpoint = json['checkpoint'];
+    return Query$LedgerStreamState(
+      chainIdentifier: (l$chainIdentifier as String),
+      checkpoint: l$checkpoint == null
+          ? null
+          : Query$LedgerStreamState$checkpoint.fromJson(
+              (l$checkpoint as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final String chainIdentifier;
+
+  final Query$LedgerStreamState$checkpoint? checkpoint;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$chainIdentifier = chainIdentifier;
+    _resultData['chainIdentifier'] = l$chainIdentifier;
+    final l$checkpoint = checkpoint;
+    _resultData['checkpoint'] = l$checkpoint?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$chainIdentifier = chainIdentifier;
+    final l$checkpoint = checkpoint;
+    return Object.hashAll([l$chainIdentifier, l$checkpoint]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$LedgerStreamState || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$chainIdentifier = chainIdentifier;
+    final lOther$chainIdentifier = other.chainIdentifier;
+    if (l$chainIdentifier != lOther$chainIdentifier) {
+      return false;
+    }
+    final l$checkpoint = checkpoint;
+    final lOther$checkpoint = other.checkpoint;
+    if (l$checkpoint != lOther$checkpoint) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const documentNodeQueryLedgerStreamState = DocumentNode(
+  definitions: [
+    OperationDefinitionNode(
+      type: OperationType.query,
+      name: NameNode(value: 'LedgerStreamState'),
+      variableDefinitions: [],
+      directives: [],
+      selectionSet: SelectionSetNode(
+        selections: [
+          FieldNode(
+            name: NameNode(value: 'chainIdentifier'),
+            alias: null,
+            arguments: [],
+            directives: [],
+            selectionSet: null,
+          ),
+          FieldNode(
+            name: NameNode(value: 'checkpoint'),
+            alias: null,
+            arguments: [],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'sequenceNumber'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: null,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  ],
+);
+
+class Query$LedgerStreamState$checkpoint {
+  Query$LedgerStreamState$checkpoint({required this.sequenceNumber});
+
+  factory Query$LedgerStreamState$checkpoint.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$sequenceNumber = json['sequenceNumber'];
+    return Query$LedgerStreamState$checkpoint(
+      sequenceNumber: (l$sequenceNumber as int),
+    );
+  }
+
+  final int sequenceNumber;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$sequenceNumber = sequenceNumber;
+    _resultData['sequenceNumber'] = l$sequenceNumber;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$sequenceNumber = sequenceNumber;
+    return Object.hashAll([l$sequenceNumber]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$LedgerStreamState$checkpoint ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$sequenceNumber = sequenceNumber;
+    final lOther$sequenceNumber = other.sequenceNumber;
+    if (l$sequenceNumber != lOther$sequenceNumber) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Variables$Query$ScanCheckpoints {
+  factory Variables$Query$ScanCheckpoints({
+    Input$CheckpointFilter? filter,
+    int? first,
+    String? after,
+    int? last,
+    String? before,
+  }) => Variables$Query$ScanCheckpoints._({
+    if (filter != null) r'filter': filter,
+    if (first != null) r'first': first,
+    if (after != null) r'after': after,
+    if (last != null) r'last': last,
+    if (before != null) r'before': before,
+  });
+
+  Variables$Query$ScanCheckpoints._(this._$data);
+
+  factory Variables$Query$ScanCheckpoints.fromJson(Map<String, dynamic> data) {
+    final result$data = <String, dynamic>{};
+    if (data.containsKey('filter')) {
+      final l$filter = data['filter'];
+      result$data['filter'] = l$filter == null
+          ? null
+          : Input$CheckpointFilter.fromJson((l$filter as Map<String, dynamic>));
+    }
+    if (data.containsKey('first')) {
+      final l$first = data['first'];
+      result$data['first'] = (l$first as int?);
+    }
+    if (data.containsKey('after')) {
+      final l$after = data['after'];
+      result$data['after'] = (l$after as String?);
+    }
+    if (data.containsKey('last')) {
+      final l$last = data['last'];
+      result$data['last'] = (l$last as int?);
+    }
+    if (data.containsKey('before')) {
+      final l$before = data['before'];
+      result$data['before'] = (l$before as String?);
+    }
+    return Variables$Query$ScanCheckpoints._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  Input$CheckpointFilter? get filter =>
+      (_$data['filter'] as Input$CheckpointFilter?);
+
+  int? get first => (_$data['first'] as int?);
+
+  String? get after => (_$data['after'] as String?);
+
+  int? get last => (_$data['last'] as int?);
+
+  String? get before => (_$data['before'] as String?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    if (_$data.containsKey('filter')) {
+      final l$filter = filter;
+      result$data['filter'] = l$filter?.toJson();
+    }
+    if (_$data.containsKey('first')) {
+      final l$first = first;
+      result$data['first'] = l$first;
+    }
+    if (_$data.containsKey('after')) {
+      final l$after = after;
+      result$data['after'] = l$after;
+    }
+    if (_$data.containsKey('last')) {
+      final l$last = last;
+      result$data['last'] = l$last;
+    }
+    if (_$data.containsKey('before')) {
+      final l$before = before;
+      result$data['before'] = l$before;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Variables$Query$ScanCheckpoints ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$filter = filter;
+    final lOther$filter = other.filter;
+    if (_$data.containsKey('filter') != other._$data.containsKey('filter')) {
+      return false;
+    }
+    if (l$filter != lOther$filter) {
+      return false;
+    }
+    final l$first = first;
+    final lOther$first = other.first;
+    if (_$data.containsKey('first') != other._$data.containsKey('first')) {
+      return false;
+    }
+    if (l$first != lOther$first) {
+      return false;
+    }
+    final l$after = after;
+    final lOther$after = other.after;
+    if (_$data.containsKey('after') != other._$data.containsKey('after')) {
+      return false;
+    }
+    if (l$after != lOther$after) {
+      return false;
+    }
+    final l$last = last;
+    final lOther$last = other.last;
+    if (_$data.containsKey('last') != other._$data.containsKey('last')) {
+      return false;
+    }
+    if (l$last != lOther$last) {
+      return false;
+    }
+    final l$before = before;
+    final lOther$before = other.before;
+    if (_$data.containsKey('before') != other._$data.containsKey('before')) {
+      return false;
+    }
+    if (l$before != lOther$before) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$filter = filter;
+    final l$first = first;
+    final l$after = after;
+    final l$last = last;
+    final l$before = before;
+    return Object.hashAll([
+      _$data.containsKey('filter') ? l$filter : const {},
+      _$data.containsKey('first') ? l$first : const {},
+      _$data.containsKey('after') ? l$after : const {},
+      _$data.containsKey('last') ? l$last : const {},
+      _$data.containsKey('before') ? l$before : const {},
+    ]);
+  }
+}
+
+class Query$ScanCheckpoints {
+  Query$ScanCheckpoints({this.checkpoint, this.checkpoints});
+
+  factory Query$ScanCheckpoints.fromJson(Map<String, dynamic> json) {
+    final l$checkpoint = json['checkpoint'];
+    final l$checkpoints = json['checkpoints'];
+    return Query$ScanCheckpoints(
+      checkpoint: l$checkpoint == null
+          ? null
+          : Query$ScanCheckpoints$checkpoint.fromJson(
+              (l$checkpoint as Map<String, dynamic>),
+            ),
+      checkpoints: l$checkpoints == null
+          ? null
+          : Query$ScanCheckpoints$checkpoints.fromJson(
+              (l$checkpoints as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final Query$ScanCheckpoints$checkpoint? checkpoint;
+
+  final Query$ScanCheckpoints$checkpoints? checkpoints;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$checkpoint = checkpoint;
+    _resultData['checkpoint'] = l$checkpoint?.toJson();
+    final l$checkpoints = checkpoints;
+    _resultData['checkpoints'] = l$checkpoints?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$checkpoint = checkpoint;
+    final l$checkpoints = checkpoints;
+    return Object.hashAll([l$checkpoint, l$checkpoints]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanCheckpoints || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$checkpoint = checkpoint;
+    final lOther$checkpoint = other.checkpoint;
+    if (l$checkpoint != lOther$checkpoint) {
+      return false;
+    }
+    final l$checkpoints = checkpoints;
+    final lOther$checkpoints = other.checkpoints;
+    if (l$checkpoints != lOther$checkpoints) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const documentNodeQueryScanCheckpoints = DocumentNode(
+  definitions: [
+    OperationDefinitionNode(
+      type: OperationType.query,
+      name: NameNode(value: 'ScanCheckpoints'),
+      variableDefinitions: [
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'filter')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'CheckpointFilter'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'first')),
+          type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'after')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'last')),
+          type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'before')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+      ],
+      directives: [],
+      selectionSet: SelectionSetNode(
+        selections: [
+          FieldNode(
+            name: NameNode(value: 'checkpoint'),
+            alias: null,
+            arguments: [],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'sequenceNumber'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: null,
+                ),
+              ],
+            ),
+          ),
+          FieldNode(
+            name: NameNode(value: 'checkpoints'),
+            alias: null,
+            arguments: [
+              ArgumentNode(
+                name: NameNode(value: 'filter'),
+                value: VariableNode(name: NameNode(value: 'filter')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'first'),
+                value: VariableNode(name: NameNode(value: 'first')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'after'),
+                value: VariableNode(name: NameNode(value: 'after')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'last'),
+                value: VariableNode(name: NameNode(value: 'last')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'before'),
+                value: VariableNode(name: NameNode(value: 'before')),
+              ),
+            ],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'pageInfo'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FragmentSpreadNode(
+                        name: NameNode(value: 'StreamPageInfo'),
+                        directives: [],
+                      ),
+                    ],
+                  ),
+                ),
+                FieldNode(
+                  name: NameNode(value: 'edges'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FieldNode(
+                        name: NameNode(value: 'cursor'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: null,
+                      ),
+                      FieldNode(
+                        name: NameNode(value: 'node'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: SelectionSetNode(
+                          selections: [
+                            FragmentSpreadNode(
+                              name: NameNode(value: 'CoreCheckpointFields'),
+                              directives: [],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    fragmentDefinitionStreamPageInfo,
+    fragmentDefinitionCoreCheckpointFields,
+  ],
+);
+
+class Query$ScanCheckpoints$checkpoint {
+  Query$ScanCheckpoints$checkpoint({required this.sequenceNumber});
+
+  factory Query$ScanCheckpoints$checkpoint.fromJson(Map<String, dynamic> json) {
+    final l$sequenceNumber = json['sequenceNumber'];
+    return Query$ScanCheckpoints$checkpoint(
+      sequenceNumber: (l$sequenceNumber as int),
+    );
+  }
+
+  final int sequenceNumber;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$sequenceNumber = sequenceNumber;
+    _resultData['sequenceNumber'] = l$sequenceNumber;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$sequenceNumber = sequenceNumber;
+    return Object.hashAll([l$sequenceNumber]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanCheckpoints$checkpoint ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$sequenceNumber = sequenceNumber;
+    final lOther$sequenceNumber = other.sequenceNumber;
+    if (l$sequenceNumber != lOther$sequenceNumber) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Query$ScanCheckpoints$checkpoints {
+  Query$ScanCheckpoints$checkpoints({
+    required this.pageInfo,
+    required this.edges,
+  });
+
+  factory Query$ScanCheckpoints$checkpoints.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$pageInfo = json['pageInfo'];
+    final l$edges = json['edges'];
+    return Query$ScanCheckpoints$checkpoints(
+      pageInfo: Fragment$StreamPageInfo.fromJson(
+        (l$pageInfo as Map<String, dynamic>),
+      ),
+      edges: (l$edges as List<dynamic>)
+          .map(
+            (e) => Query$ScanCheckpoints$checkpoints$edges.fromJson(
+              (e as Map<String, dynamic>),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  final Fragment$StreamPageInfo pageInfo;
+
+  final List<Query$ScanCheckpoints$checkpoints$edges> edges;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$pageInfo = pageInfo;
+    _resultData['pageInfo'] = l$pageInfo.toJson();
+    final l$edges = edges;
+    _resultData['edges'] = l$edges.map((e) => e.toJson()).toList();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$pageInfo = pageInfo;
+    final l$edges = edges;
+    return Object.hashAll([l$pageInfo, Object.hashAll(l$edges.map((v) => v))]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanCheckpoints$checkpoints ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$pageInfo = pageInfo;
+    final lOther$pageInfo = other.pageInfo;
+    if (l$pageInfo != lOther$pageInfo) {
+      return false;
+    }
+    final l$edges = edges;
+    final lOther$edges = other.edges;
+    if (l$edges.length != lOther$edges.length) {
+      return false;
+    }
+    for (int i = 0; i < l$edges.length; i++) {
+      final l$edges$entry = l$edges[i];
+      final lOther$edges$entry = lOther$edges[i];
+      if (l$edges$entry != lOther$edges$entry) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
+class Query$ScanCheckpoints$checkpoints$edges {
+  Query$ScanCheckpoints$checkpoints$edges({
+    required this.cursor,
+    required this.node,
+  });
+
+  factory Query$ScanCheckpoints$checkpoints$edges.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$cursor = json['cursor'];
+    final l$node = json['node'];
+    return Query$ScanCheckpoints$checkpoints$edges(
+      cursor: (l$cursor as String),
+      node: Fragment$CoreCheckpointFields.fromJson(
+        (l$node as Map<String, dynamic>),
+      ),
+    );
+  }
+
+  final String cursor;
+
+  final Fragment$CoreCheckpointFields node;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$cursor = cursor;
+    _resultData['cursor'] = l$cursor;
+    final l$node = node;
+    _resultData['node'] = l$node.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$cursor = cursor;
+    final l$node = node;
+    return Object.hashAll([l$cursor, l$node]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanCheckpoints$checkpoints$edges ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$cursor = cursor;
+    final lOther$cursor = other.cursor;
+    if (l$cursor != lOther$cursor) {
+      return false;
+    }
+    final l$node = node;
+    final lOther$node = other.node;
+    if (l$node != lOther$node) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Variables$Query$ScanTransactions {
+  factory Variables$Query$ScanTransactions({
+    Input$TransactionFilter? filter,
+    int? first,
+    String? after,
+    int? last,
+    String? before,
+    bool? includeEffects,
+    bool? includeEvents,
+    bool? includeBalanceChanges,
+    bool? includeEffectsJson,
+    bool? includeBcs,
+    bool? includeTransaction,
+  }) => Variables$Query$ScanTransactions._({
+    if (filter != null) r'filter': filter,
+    if (first != null) r'first': first,
+    if (after != null) r'after': after,
+    if (last != null) r'last': last,
+    if (before != null) r'before': before,
+    if (includeEffects != null) r'includeEffects': includeEffects,
+    if (includeEvents != null) r'includeEvents': includeEvents,
+    if (includeBalanceChanges != null)
+      r'includeBalanceChanges': includeBalanceChanges,
+    if (includeEffectsJson != null) r'includeEffectsJson': includeEffectsJson,
+    if (includeBcs != null) r'includeBcs': includeBcs,
+    if (includeTransaction != null) r'includeTransaction': includeTransaction,
+  });
+
+  Variables$Query$ScanTransactions._(this._$data);
+
+  factory Variables$Query$ScanTransactions.fromJson(Map<String, dynamic> data) {
+    final result$data = <String, dynamic>{};
+    if (data.containsKey('filter')) {
+      final l$filter = data['filter'];
+      result$data['filter'] = l$filter == null
+          ? null
+          : Input$TransactionFilter.fromJson(
+              (l$filter as Map<String, dynamic>),
+            );
+    }
+    if (data.containsKey('first')) {
+      final l$first = data['first'];
+      result$data['first'] = (l$first as int?);
+    }
+    if (data.containsKey('after')) {
+      final l$after = data['after'];
+      result$data['after'] = (l$after as String?);
+    }
+    if (data.containsKey('last')) {
+      final l$last = data['last'];
+      result$data['last'] = (l$last as int?);
+    }
+    if (data.containsKey('before')) {
+      final l$before = data['before'];
+      result$data['before'] = (l$before as String?);
+    }
+    if (data.containsKey('includeEffects')) {
+      final l$includeEffects = data['includeEffects'];
+      result$data['includeEffects'] = (l$includeEffects as bool?);
+    }
+    if (data.containsKey('includeEvents')) {
+      final l$includeEvents = data['includeEvents'];
+      result$data['includeEvents'] = (l$includeEvents as bool?);
+    }
+    if (data.containsKey('includeBalanceChanges')) {
+      final l$includeBalanceChanges = data['includeBalanceChanges'];
+      result$data['includeBalanceChanges'] = (l$includeBalanceChanges as bool?);
+    }
+    if (data.containsKey('includeEffectsJson')) {
+      final l$includeEffectsJson = data['includeEffectsJson'];
+      result$data['includeEffectsJson'] = (l$includeEffectsJson as bool?);
+    }
+    if (data.containsKey('includeBcs')) {
+      final l$includeBcs = data['includeBcs'];
+      result$data['includeBcs'] = (l$includeBcs as bool?);
+    }
+    if (data.containsKey('includeTransaction')) {
+      final l$includeTransaction = data['includeTransaction'];
+      result$data['includeTransaction'] = (l$includeTransaction as bool?);
+    }
+    return Variables$Query$ScanTransactions._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  Input$TransactionFilter? get filter =>
+      (_$data['filter'] as Input$TransactionFilter?);
+
+  int? get first => (_$data['first'] as int?);
+
+  String? get after => (_$data['after'] as String?);
+
+  int? get last => (_$data['last'] as int?);
+
+  String? get before => (_$data['before'] as String?);
+
+  bool? get includeEffects => (_$data['includeEffects'] as bool?);
+
+  bool? get includeEvents => (_$data['includeEvents'] as bool?);
+
+  bool? get includeBalanceChanges => (_$data['includeBalanceChanges'] as bool?);
+
+  bool? get includeEffectsJson => (_$data['includeEffectsJson'] as bool?);
+
+  bool? get includeBcs => (_$data['includeBcs'] as bool?);
+
+  bool? get includeTransaction => (_$data['includeTransaction'] as bool?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    if (_$data.containsKey('filter')) {
+      final l$filter = filter;
+      result$data['filter'] = l$filter?.toJson();
+    }
+    if (_$data.containsKey('first')) {
+      final l$first = first;
+      result$data['first'] = l$first;
+    }
+    if (_$data.containsKey('after')) {
+      final l$after = after;
+      result$data['after'] = l$after;
+    }
+    if (_$data.containsKey('last')) {
+      final l$last = last;
+      result$data['last'] = l$last;
+    }
+    if (_$data.containsKey('before')) {
+      final l$before = before;
+      result$data['before'] = l$before;
+    }
+    if (_$data.containsKey('includeEffects')) {
+      final l$includeEffects = includeEffects;
+      result$data['includeEffects'] = l$includeEffects;
+    }
+    if (_$data.containsKey('includeEvents')) {
+      final l$includeEvents = includeEvents;
+      result$data['includeEvents'] = l$includeEvents;
+    }
+    if (_$data.containsKey('includeBalanceChanges')) {
+      final l$includeBalanceChanges = includeBalanceChanges;
+      result$data['includeBalanceChanges'] = l$includeBalanceChanges;
+    }
+    if (_$data.containsKey('includeEffectsJson')) {
+      final l$includeEffectsJson = includeEffectsJson;
+      result$data['includeEffectsJson'] = l$includeEffectsJson;
+    }
+    if (_$data.containsKey('includeBcs')) {
+      final l$includeBcs = includeBcs;
+      result$data['includeBcs'] = l$includeBcs;
+    }
+    if (_$data.containsKey('includeTransaction')) {
+      final l$includeTransaction = includeTransaction;
+      result$data['includeTransaction'] = l$includeTransaction;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Variables$Query$ScanTransactions ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$filter = filter;
+    final lOther$filter = other.filter;
+    if (_$data.containsKey('filter') != other._$data.containsKey('filter')) {
+      return false;
+    }
+    if (l$filter != lOther$filter) {
+      return false;
+    }
+    final l$first = first;
+    final lOther$first = other.first;
+    if (_$data.containsKey('first') != other._$data.containsKey('first')) {
+      return false;
+    }
+    if (l$first != lOther$first) {
+      return false;
+    }
+    final l$after = after;
+    final lOther$after = other.after;
+    if (_$data.containsKey('after') != other._$data.containsKey('after')) {
+      return false;
+    }
+    if (l$after != lOther$after) {
+      return false;
+    }
+    final l$last = last;
+    final lOther$last = other.last;
+    if (_$data.containsKey('last') != other._$data.containsKey('last')) {
+      return false;
+    }
+    if (l$last != lOther$last) {
+      return false;
+    }
+    final l$before = before;
+    final lOther$before = other.before;
+    if (_$data.containsKey('before') != other._$data.containsKey('before')) {
+      return false;
+    }
+    if (l$before != lOther$before) {
+      return false;
+    }
+    final l$includeEffects = includeEffects;
+    final lOther$includeEffects = other.includeEffects;
+    if (_$data.containsKey('includeEffects') !=
+        other._$data.containsKey('includeEffects')) {
+      return false;
+    }
+    if (l$includeEffects != lOther$includeEffects) {
+      return false;
+    }
+    final l$includeEvents = includeEvents;
+    final lOther$includeEvents = other.includeEvents;
+    if (_$data.containsKey('includeEvents') !=
+        other._$data.containsKey('includeEvents')) {
+      return false;
+    }
+    if (l$includeEvents != lOther$includeEvents) {
+      return false;
+    }
+    final l$includeBalanceChanges = includeBalanceChanges;
+    final lOther$includeBalanceChanges = other.includeBalanceChanges;
+    if (_$data.containsKey('includeBalanceChanges') !=
+        other._$data.containsKey('includeBalanceChanges')) {
+      return false;
+    }
+    if (l$includeBalanceChanges != lOther$includeBalanceChanges) {
+      return false;
+    }
+    final l$includeEffectsJson = includeEffectsJson;
+    final lOther$includeEffectsJson = other.includeEffectsJson;
+    if (_$data.containsKey('includeEffectsJson') !=
+        other._$data.containsKey('includeEffectsJson')) {
+      return false;
+    }
+    if (l$includeEffectsJson != lOther$includeEffectsJson) {
+      return false;
+    }
+    final l$includeBcs = includeBcs;
+    final lOther$includeBcs = other.includeBcs;
+    if (_$data.containsKey('includeBcs') !=
+        other._$data.containsKey('includeBcs')) {
+      return false;
+    }
+    if (l$includeBcs != lOther$includeBcs) {
+      return false;
+    }
+    final l$includeTransaction = includeTransaction;
+    final lOther$includeTransaction = other.includeTransaction;
+    if (_$data.containsKey('includeTransaction') !=
+        other._$data.containsKey('includeTransaction')) {
+      return false;
+    }
+    if (l$includeTransaction != lOther$includeTransaction) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$filter = filter;
+    final l$first = first;
+    final l$after = after;
+    final l$last = last;
+    final l$before = before;
+    final l$includeEffects = includeEffects;
+    final l$includeEvents = includeEvents;
+    final l$includeBalanceChanges = includeBalanceChanges;
+    final l$includeEffectsJson = includeEffectsJson;
+    final l$includeBcs = includeBcs;
+    final l$includeTransaction = includeTransaction;
+    return Object.hashAll([
+      _$data.containsKey('filter') ? l$filter : const {},
+      _$data.containsKey('first') ? l$first : const {},
+      _$data.containsKey('after') ? l$after : const {},
+      _$data.containsKey('last') ? l$last : const {},
+      _$data.containsKey('before') ? l$before : const {},
+      _$data.containsKey('includeEffects') ? l$includeEffects : const {},
+      _$data.containsKey('includeEvents') ? l$includeEvents : const {},
+      _$data.containsKey('includeBalanceChanges')
+          ? l$includeBalanceChanges
+          : const {},
+      _$data.containsKey('includeEffectsJson')
+          ? l$includeEffectsJson
+          : const {},
+      _$data.containsKey('includeBcs') ? l$includeBcs : const {},
+      _$data.containsKey('includeTransaction')
+          ? l$includeTransaction
+          : const {},
+    ]);
+  }
+}
+
+class Query$ScanTransactions {
+  Query$ScanTransactions({this.checkpoint, this.transactions});
+
+  factory Query$ScanTransactions.fromJson(Map<String, dynamic> json) {
+    final l$checkpoint = json['checkpoint'];
+    final l$transactions = json['transactions'];
+    return Query$ScanTransactions(
+      checkpoint: l$checkpoint == null
+          ? null
+          : Query$ScanTransactions$checkpoint.fromJson(
+              (l$checkpoint as Map<String, dynamic>),
+            ),
+      transactions: l$transactions == null
+          ? null
+          : Query$ScanTransactions$transactions.fromJson(
+              (l$transactions as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final Query$ScanTransactions$checkpoint? checkpoint;
+
+  final Query$ScanTransactions$transactions? transactions;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$checkpoint = checkpoint;
+    _resultData['checkpoint'] = l$checkpoint?.toJson();
+    final l$transactions = transactions;
+    _resultData['transactions'] = l$transactions?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$checkpoint = checkpoint;
+    final l$transactions = transactions;
+    return Object.hashAll([l$checkpoint, l$transactions]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanTransactions || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$checkpoint = checkpoint;
+    final lOther$checkpoint = other.checkpoint;
+    if (l$checkpoint != lOther$checkpoint) {
+      return false;
+    }
+    final l$transactions = transactions;
+    final lOther$transactions = other.transactions;
+    if (l$transactions != lOther$transactions) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const documentNodeQueryScanTransactions = DocumentNode(
+  definitions: [
+    OperationDefinitionNode(
+      type: OperationType.query,
+      name: NameNode(value: 'ScanTransactions'),
+      variableDefinitions: [
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'filter')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'TransactionFilter'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'first')),
+          type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'after')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'last')),
+          type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'before')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeEffects')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeEvents')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(
+            name: NameNode(value: 'includeBalanceChanges'),
+          ),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeEffectsJson')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeBcs')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeTransaction')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+      ],
+      directives: [],
+      selectionSet: SelectionSetNode(
+        selections: [
+          FieldNode(
+            name: NameNode(value: 'checkpoint'),
+            alias: null,
+            arguments: [],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'sequenceNumber'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: null,
+                ),
+              ],
+            ),
+          ),
+          FieldNode(
+            name: NameNode(value: 'transactions'),
+            alias: null,
+            arguments: [
+              ArgumentNode(
+                name: NameNode(value: 'filter'),
+                value: VariableNode(name: NameNode(value: 'filter')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'first'),
+                value: VariableNode(name: NameNode(value: 'first')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'after'),
+                value: VariableNode(name: NameNode(value: 'after')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'last'),
+                value: VariableNode(name: NameNode(value: 'last')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'before'),
+                value: VariableNode(name: NameNode(value: 'before')),
+              ),
+            ],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'pageInfo'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FragmentSpreadNode(
+                        name: NameNode(value: 'StreamPageInfo'),
+                        directives: [],
+                      ),
+                    ],
+                  ),
+                ),
+                FieldNode(
+                  name: NameNode(value: 'edges'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FieldNode(
+                        name: NameNode(value: 'cursor'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: null,
+                      ),
+                      FieldNode(
+                        name: NameNode(value: 'node'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: SelectionSetNode(
+                          selections: [
+                            FragmentSpreadNode(
+                              name: NameNode(value: 'CoreTransactionFields'),
+                              directives: [],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    fragmentDefinitionStreamPageInfo,
+    fragmentDefinitionCoreTransactionFields,
+    fragmentDefinitionCoreBalanceChangePage,
+    fragmentDefinitionCoreEventPage,
+  ],
+);
+
+class Query$ScanTransactions$checkpoint {
+  Query$ScanTransactions$checkpoint({required this.sequenceNumber});
+
+  factory Query$ScanTransactions$checkpoint.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$sequenceNumber = json['sequenceNumber'];
+    return Query$ScanTransactions$checkpoint(
+      sequenceNumber: (l$sequenceNumber as int),
+    );
+  }
+
+  final int sequenceNumber;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$sequenceNumber = sequenceNumber;
+    _resultData['sequenceNumber'] = l$sequenceNumber;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$sequenceNumber = sequenceNumber;
+    return Object.hashAll([l$sequenceNumber]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanTransactions$checkpoint ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$sequenceNumber = sequenceNumber;
+    final lOther$sequenceNumber = other.sequenceNumber;
+    if (l$sequenceNumber != lOther$sequenceNumber) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Query$ScanTransactions$transactions {
+  Query$ScanTransactions$transactions({
+    required this.pageInfo,
+    required this.edges,
+  });
+
+  factory Query$ScanTransactions$transactions.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$pageInfo = json['pageInfo'];
+    final l$edges = json['edges'];
+    return Query$ScanTransactions$transactions(
+      pageInfo: Fragment$StreamPageInfo.fromJson(
+        (l$pageInfo as Map<String, dynamic>),
+      ),
+      edges: (l$edges as List<dynamic>)
+          .map(
+            (e) => Query$ScanTransactions$transactions$edges.fromJson(
+              (e as Map<String, dynamic>),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  final Fragment$StreamPageInfo pageInfo;
+
+  final List<Query$ScanTransactions$transactions$edges> edges;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$pageInfo = pageInfo;
+    _resultData['pageInfo'] = l$pageInfo.toJson();
+    final l$edges = edges;
+    _resultData['edges'] = l$edges.map((e) => e.toJson()).toList();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$pageInfo = pageInfo;
+    final l$edges = edges;
+    return Object.hashAll([l$pageInfo, Object.hashAll(l$edges.map((v) => v))]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanTransactions$transactions ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$pageInfo = pageInfo;
+    final lOther$pageInfo = other.pageInfo;
+    if (l$pageInfo != lOther$pageInfo) {
+      return false;
+    }
+    final l$edges = edges;
+    final lOther$edges = other.edges;
+    if (l$edges.length != lOther$edges.length) {
+      return false;
+    }
+    for (int i = 0; i < l$edges.length; i++) {
+      final l$edges$entry = l$edges[i];
+      final lOther$edges$entry = lOther$edges[i];
+      if (l$edges$entry != lOther$edges$entry) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
+class Query$ScanTransactions$transactions$edges {
+  Query$ScanTransactions$transactions$edges({
+    required this.cursor,
+    required this.node,
+  });
+
+  factory Query$ScanTransactions$transactions$edges.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$cursor = json['cursor'];
+    final l$node = json['node'];
+    return Query$ScanTransactions$transactions$edges(
+      cursor: (l$cursor as String),
+      node: Fragment$CoreTransactionFields.fromJson(
+        (l$node as Map<String, dynamic>),
+      ),
+    );
+  }
+
+  final String cursor;
+
+  final Fragment$CoreTransactionFields node;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$cursor = cursor;
+    _resultData['cursor'] = l$cursor;
+    final l$node = node;
+    _resultData['node'] = l$node.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$cursor = cursor;
+    final l$node = node;
+    return Object.hashAll([l$cursor, l$node]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanTransactions$transactions$edges ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$cursor = cursor;
+    final lOther$cursor = other.cursor;
+    if (l$cursor != lOther$cursor) {
+      return false;
+    }
+    final l$node = node;
+    final lOther$node = other.node;
+    if (l$node != lOther$node) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Variables$Query$ScanEvents {
+  factory Variables$Query$ScanEvents({
+    Input$EventFilter? filter,
+    int? first,
+    String? after,
+    int? last,
+    String? before,
+  }) => Variables$Query$ScanEvents._({
+    if (filter != null) r'filter': filter,
+    if (first != null) r'first': first,
+    if (after != null) r'after': after,
+    if (last != null) r'last': last,
+    if (before != null) r'before': before,
+  });
+
+  Variables$Query$ScanEvents._(this._$data);
+
+  factory Variables$Query$ScanEvents.fromJson(Map<String, dynamic> data) {
+    final result$data = <String, dynamic>{};
+    if (data.containsKey('filter')) {
+      final l$filter = data['filter'];
+      result$data['filter'] = l$filter == null
+          ? null
+          : Input$EventFilter.fromJson((l$filter as Map<String, dynamic>));
+    }
+    if (data.containsKey('first')) {
+      final l$first = data['first'];
+      result$data['first'] = (l$first as int?);
+    }
+    if (data.containsKey('after')) {
+      final l$after = data['after'];
+      result$data['after'] = (l$after as String?);
+    }
+    if (data.containsKey('last')) {
+      final l$last = data['last'];
+      result$data['last'] = (l$last as int?);
+    }
+    if (data.containsKey('before')) {
+      final l$before = data['before'];
+      result$data['before'] = (l$before as String?);
+    }
+    return Variables$Query$ScanEvents._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  Input$EventFilter? get filter => (_$data['filter'] as Input$EventFilter?);
+
+  int? get first => (_$data['first'] as int?);
+
+  String? get after => (_$data['after'] as String?);
+
+  int? get last => (_$data['last'] as int?);
+
+  String? get before => (_$data['before'] as String?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    if (_$data.containsKey('filter')) {
+      final l$filter = filter;
+      result$data['filter'] = l$filter?.toJson();
+    }
+    if (_$data.containsKey('first')) {
+      final l$first = first;
+      result$data['first'] = l$first;
+    }
+    if (_$data.containsKey('after')) {
+      final l$after = after;
+      result$data['after'] = l$after;
+    }
+    if (_$data.containsKey('last')) {
+      final l$last = last;
+      result$data['last'] = l$last;
+    }
+    if (_$data.containsKey('before')) {
+      final l$before = before;
+      result$data['before'] = l$before;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Variables$Query$ScanEvents ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$filter = filter;
+    final lOther$filter = other.filter;
+    if (_$data.containsKey('filter') != other._$data.containsKey('filter')) {
+      return false;
+    }
+    if (l$filter != lOther$filter) {
+      return false;
+    }
+    final l$first = first;
+    final lOther$first = other.first;
+    if (_$data.containsKey('first') != other._$data.containsKey('first')) {
+      return false;
+    }
+    if (l$first != lOther$first) {
+      return false;
+    }
+    final l$after = after;
+    final lOther$after = other.after;
+    if (_$data.containsKey('after') != other._$data.containsKey('after')) {
+      return false;
+    }
+    if (l$after != lOther$after) {
+      return false;
+    }
+    final l$last = last;
+    final lOther$last = other.last;
+    if (_$data.containsKey('last') != other._$data.containsKey('last')) {
+      return false;
+    }
+    if (l$last != lOther$last) {
+      return false;
+    }
+    final l$before = before;
+    final lOther$before = other.before;
+    if (_$data.containsKey('before') != other._$data.containsKey('before')) {
+      return false;
+    }
+    if (l$before != lOther$before) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$filter = filter;
+    final l$first = first;
+    final l$after = after;
+    final l$last = last;
+    final l$before = before;
+    return Object.hashAll([
+      _$data.containsKey('filter') ? l$filter : const {},
+      _$data.containsKey('first') ? l$first : const {},
+      _$data.containsKey('after') ? l$after : const {},
+      _$data.containsKey('last') ? l$last : const {},
+      _$data.containsKey('before') ? l$before : const {},
+    ]);
+  }
+}
+
+class Query$ScanEvents {
+  Query$ScanEvents({this.checkpoint, this.events});
+
+  factory Query$ScanEvents.fromJson(Map<String, dynamic> json) {
+    final l$checkpoint = json['checkpoint'];
+    final l$events = json['events'];
+    return Query$ScanEvents(
+      checkpoint: l$checkpoint == null
+          ? null
+          : Query$ScanEvents$checkpoint.fromJson(
+              (l$checkpoint as Map<String, dynamic>),
+            ),
+      events: l$events == null
+          ? null
+          : Query$ScanEvents$events.fromJson(
+              (l$events as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final Query$ScanEvents$checkpoint? checkpoint;
+
+  final Query$ScanEvents$events? events;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$checkpoint = checkpoint;
+    _resultData['checkpoint'] = l$checkpoint?.toJson();
+    final l$events = events;
+    _resultData['events'] = l$events?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$checkpoint = checkpoint;
+    final l$events = events;
+    return Object.hashAll([l$checkpoint, l$events]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanEvents || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$checkpoint = checkpoint;
+    final lOther$checkpoint = other.checkpoint;
+    if (l$checkpoint != lOther$checkpoint) {
+      return false;
+    }
+    final l$events = events;
+    final lOther$events = other.events;
+    if (l$events != lOther$events) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const documentNodeQueryScanEvents = DocumentNode(
+  definitions: [
+    OperationDefinitionNode(
+      type: OperationType.query,
+      name: NameNode(value: 'ScanEvents'),
+      variableDefinitions: [
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'filter')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'EventFilter'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'first')),
+          type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'after')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'last')),
+          type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'before')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+      ],
+      directives: [],
+      selectionSet: SelectionSetNode(
+        selections: [
+          FieldNode(
+            name: NameNode(value: 'checkpoint'),
+            alias: null,
+            arguments: [],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'sequenceNumber'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: null,
+                ),
+              ],
+            ),
+          ),
+          FieldNode(
+            name: NameNode(value: 'events'),
+            alias: null,
+            arguments: [
+              ArgumentNode(
+                name: NameNode(value: 'filter'),
+                value: VariableNode(name: NameNode(value: 'filter')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'first'),
+                value: VariableNode(name: NameNode(value: 'first')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'after'),
+                value: VariableNode(name: NameNode(value: 'after')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'last'),
+                value: VariableNode(name: NameNode(value: 'last')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'before'),
+                value: VariableNode(name: NameNode(value: 'before')),
+              ),
+            ],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'pageInfo'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FragmentSpreadNode(
+                        name: NameNode(value: 'StreamPageInfo'),
+                        directives: [],
+                      ),
+                    ],
+                  ),
+                ),
+                FieldNode(
+                  name: NameNode(value: 'edges'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FieldNode(
+                        name: NameNode(value: 'cursor'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: null,
+                      ),
+                      FieldNode(
+                        name: NameNode(value: 'node'),
+                        alias: null,
+                        arguments: [],
+                        directives: [],
+                        selectionSet: SelectionSetNode(
+                          selections: [
+                            FragmentSpreadNode(
+                              name: NameNode(value: 'CoreListedEvent'),
+                              directives: [],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    fragmentDefinitionStreamPageInfo,
+    fragmentDefinitionCoreListedEvent,
+  ],
+);
+
+class Query$ScanEvents$checkpoint {
+  Query$ScanEvents$checkpoint({required this.sequenceNumber});
+
+  factory Query$ScanEvents$checkpoint.fromJson(Map<String, dynamic> json) {
+    final l$sequenceNumber = json['sequenceNumber'];
+    return Query$ScanEvents$checkpoint(
+      sequenceNumber: (l$sequenceNumber as int),
+    );
+  }
+
+  final int sequenceNumber;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$sequenceNumber = sequenceNumber;
+    _resultData['sequenceNumber'] = l$sequenceNumber;
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$sequenceNumber = sequenceNumber;
+    return Object.hashAll([l$sequenceNumber]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanEvents$checkpoint ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$sequenceNumber = sequenceNumber;
+    final lOther$sequenceNumber = other.sequenceNumber;
+    if (l$sequenceNumber != lOther$sequenceNumber) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Query$ScanEvents$events {
+  Query$ScanEvents$events({required this.pageInfo, required this.edges});
+
+  factory Query$ScanEvents$events.fromJson(Map<String, dynamic> json) {
+    final l$pageInfo = json['pageInfo'];
+    final l$edges = json['edges'];
+    return Query$ScanEvents$events(
+      pageInfo: Fragment$StreamPageInfo.fromJson(
+        (l$pageInfo as Map<String, dynamic>),
+      ),
+      edges: (l$edges as List<dynamic>)
+          .map(
+            (e) => Query$ScanEvents$events$edges.fromJson(
+              (e as Map<String, dynamic>),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  final Fragment$StreamPageInfo pageInfo;
+
+  final List<Query$ScanEvents$events$edges> edges;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$pageInfo = pageInfo;
+    _resultData['pageInfo'] = l$pageInfo.toJson();
+    final l$edges = edges;
+    _resultData['edges'] = l$edges.map((e) => e.toJson()).toList();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$pageInfo = pageInfo;
+    final l$edges = edges;
+    return Object.hashAll([l$pageInfo, Object.hashAll(l$edges.map((v) => v))]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanEvents$events || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$pageInfo = pageInfo;
+    final lOther$pageInfo = other.pageInfo;
+    if (l$pageInfo != lOther$pageInfo) {
+      return false;
+    }
+    final l$edges = edges;
+    final lOther$edges = other.edges;
+    if (l$edges.length != lOther$edges.length) {
+      return false;
+    }
+    for (int i = 0; i < l$edges.length; i++) {
+      final l$edges$entry = l$edges[i];
+      final lOther$edges$entry = lOther$edges[i];
+      if (l$edges$entry != lOther$edges$entry) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
+class Query$ScanEvents$events$edges {
+  Query$ScanEvents$events$edges({required this.cursor, required this.node});
+
+  factory Query$ScanEvents$events$edges.fromJson(Map<String, dynamic> json) {
+    final l$cursor = json['cursor'];
+    final l$node = json['node'];
+    return Query$ScanEvents$events$edges(
+      cursor: (l$cursor as String),
+      node: Fragment$CoreListedEvent.fromJson((l$node as Map<String, dynamic>)),
+    );
+  }
+
+  final String cursor;
+
+  final Fragment$CoreListedEvent node;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$cursor = cursor;
+    _resultData['cursor'] = l$cursor;
+    final l$node = node;
+    _resultData['node'] = l$node.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$cursor = cursor;
+    final l$node = node;
+    return Object.hashAll([l$cursor, l$node]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Query$ScanEvents$events$edges ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$cursor = cursor;
+    final lOther$cursor = other.cursor;
+    if (l$cursor != lOther$cursor) {
+      return false;
+    }
+    final l$node = node;
+    final lOther$node = other.node;
+    if (l$node != lOther$node) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Variables$Subscription$SubscribeCheckpoints {
+  factory Variables$Subscription$SubscribeCheckpoints({
+    String? after,
+    int? afterCheckpoint,
+  }) => Variables$Subscription$SubscribeCheckpoints._({
+    if (after != null) r'after': after,
+    if (afterCheckpoint != null) r'afterCheckpoint': afterCheckpoint,
+  });
+
+  Variables$Subscription$SubscribeCheckpoints._(this._$data);
+
+  factory Variables$Subscription$SubscribeCheckpoints.fromJson(
+    Map<String, dynamic> data,
+  ) {
+    final result$data = <String, dynamic>{};
+    if (data.containsKey('after')) {
+      final l$after = data['after'];
+      result$data['after'] = (l$after as String?);
+    }
+    if (data.containsKey('afterCheckpoint')) {
+      final l$afterCheckpoint = data['afterCheckpoint'];
+      result$data['afterCheckpoint'] = (l$afterCheckpoint as int?);
+    }
+    return Variables$Subscription$SubscribeCheckpoints._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  String? get after => (_$data['after'] as String?);
+
+  int? get afterCheckpoint => (_$data['afterCheckpoint'] as int?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    if (_$data.containsKey('after')) {
+      final l$after = after;
+      result$data['after'] = l$after;
+    }
+    if (_$data.containsKey('afterCheckpoint')) {
+      final l$afterCheckpoint = afterCheckpoint;
+      result$data['afterCheckpoint'] = l$afterCheckpoint;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Variables$Subscription$SubscribeCheckpoints ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$after = after;
+    final lOther$after = other.after;
+    if (_$data.containsKey('after') != other._$data.containsKey('after')) {
+      return false;
+    }
+    if (l$after != lOther$after) {
+      return false;
+    }
+    final l$afterCheckpoint = afterCheckpoint;
+    final lOther$afterCheckpoint = other.afterCheckpoint;
+    if (_$data.containsKey('afterCheckpoint') !=
+        other._$data.containsKey('afterCheckpoint')) {
+      return false;
+    }
+    if (l$afterCheckpoint != lOther$afterCheckpoint) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$after = after;
+    final l$afterCheckpoint = afterCheckpoint;
+    return Object.hashAll([
+      _$data.containsKey('after') ? l$after : const {},
+      _$data.containsKey('afterCheckpoint') ? l$afterCheckpoint : const {},
+    ]);
+  }
+}
+
+class Subscription$SubscribeCheckpoints {
+  Subscription$SubscribeCheckpoints({required this.checkpoints});
+
+  factory Subscription$SubscribeCheckpoints.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$checkpoints = json['checkpoints'];
+    return Subscription$SubscribeCheckpoints(
+      checkpoints: Subscription$SubscribeCheckpoints$checkpoints.fromJson(
+        (l$checkpoints as Map<String, dynamic>),
+      ),
+    );
+  }
+
+  final Subscription$SubscribeCheckpoints$checkpoints checkpoints;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$checkpoints = checkpoints;
+    _resultData['checkpoints'] = l$checkpoints.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$checkpoints = checkpoints;
+    return Object.hashAll([l$checkpoints]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Subscription$SubscribeCheckpoints ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$checkpoints = checkpoints;
+    final lOther$checkpoints = other.checkpoints;
+    if (l$checkpoints != lOther$checkpoints) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const documentNodeSubscriptionSubscribeCheckpoints = DocumentNode(
+  definitions: [
+    OperationDefinitionNode(
+      type: OperationType.subscription,
+      name: NameNode(value: 'SubscribeCheckpoints'),
+      variableDefinitions: [
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'after')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'afterCheckpoint')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'UInt53'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+      ],
+      directives: [],
+      selectionSet: SelectionSetNode(
+        selections: [
+          FieldNode(
+            name: NameNode(value: 'checkpoints'),
+            alias: null,
+            arguments: [
+              ArgumentNode(
+                name: NameNode(value: 'after'),
+                value: VariableNode(name: NameNode(value: 'after')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'afterCheckpoint'),
+                value: VariableNode(name: NameNode(value: 'afterCheckpoint')),
+              ),
+            ],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'cursor'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: null,
+                ),
+                FieldNode(
+                  name: NameNode(value: 'node'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FragmentSpreadNode(
+                        name: NameNode(value: 'CoreCheckpointFields'),
+                        directives: [],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    fragmentDefinitionCoreCheckpointFields,
+  ],
+);
+
+class Subscription$SubscribeCheckpoints$checkpoints {
+  Subscription$SubscribeCheckpoints$checkpoints({
+    required this.cursor,
+    required this.node,
+  });
+
+  factory Subscription$SubscribeCheckpoints$checkpoints.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$cursor = json['cursor'];
+    final l$node = json['node'];
+    return Subscription$SubscribeCheckpoints$checkpoints(
+      cursor: (l$cursor as String),
+      node: Fragment$CoreCheckpointFields.fromJson(
+        (l$node as Map<String, dynamic>),
+      ),
+    );
+  }
+
+  final String cursor;
+
+  final Fragment$CoreCheckpointFields node;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$cursor = cursor;
+    _resultData['cursor'] = l$cursor;
+    final l$node = node;
+    _resultData['node'] = l$node.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$cursor = cursor;
+    final l$node = node;
+    return Object.hashAll([l$cursor, l$node]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Subscription$SubscribeCheckpoints$checkpoints ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$cursor = cursor;
+    final lOther$cursor = other.cursor;
+    if (l$cursor != lOther$cursor) {
+      return false;
+    }
+    final l$node = node;
+    final lOther$node = other.node;
+    if (l$node != lOther$node) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Variables$Subscription$SubscribeTransactions {
+  factory Variables$Subscription$SubscribeTransactions({
+    Input$TransactionFilter? filter,
+    String? after,
+    bool? includeEffects,
+    bool? includeEvents,
+    bool? includeBalanceChanges,
+    bool? includeEffectsJson,
+    bool? includeBcs,
+    bool? includeTransaction,
+  }) => Variables$Subscription$SubscribeTransactions._({
+    if (filter != null) r'filter': filter,
+    if (after != null) r'after': after,
+    if (includeEffects != null) r'includeEffects': includeEffects,
+    if (includeEvents != null) r'includeEvents': includeEvents,
+    if (includeBalanceChanges != null)
+      r'includeBalanceChanges': includeBalanceChanges,
+    if (includeEffectsJson != null) r'includeEffectsJson': includeEffectsJson,
+    if (includeBcs != null) r'includeBcs': includeBcs,
+    if (includeTransaction != null) r'includeTransaction': includeTransaction,
+  });
+
+  Variables$Subscription$SubscribeTransactions._(this._$data);
+
+  factory Variables$Subscription$SubscribeTransactions.fromJson(
+    Map<String, dynamic> data,
+  ) {
+    final result$data = <String, dynamic>{};
+    if (data.containsKey('filter')) {
+      final l$filter = data['filter'];
+      result$data['filter'] = l$filter == null
+          ? null
+          : Input$TransactionFilter.fromJson(
+              (l$filter as Map<String, dynamic>),
+            );
+    }
+    if (data.containsKey('after')) {
+      final l$after = data['after'];
+      result$data['after'] = (l$after as String?);
+    }
+    if (data.containsKey('includeEffects')) {
+      final l$includeEffects = data['includeEffects'];
+      result$data['includeEffects'] = (l$includeEffects as bool?);
+    }
+    if (data.containsKey('includeEvents')) {
+      final l$includeEvents = data['includeEvents'];
+      result$data['includeEvents'] = (l$includeEvents as bool?);
+    }
+    if (data.containsKey('includeBalanceChanges')) {
+      final l$includeBalanceChanges = data['includeBalanceChanges'];
+      result$data['includeBalanceChanges'] = (l$includeBalanceChanges as bool?);
+    }
+    if (data.containsKey('includeEffectsJson')) {
+      final l$includeEffectsJson = data['includeEffectsJson'];
+      result$data['includeEffectsJson'] = (l$includeEffectsJson as bool?);
+    }
+    if (data.containsKey('includeBcs')) {
+      final l$includeBcs = data['includeBcs'];
+      result$data['includeBcs'] = (l$includeBcs as bool?);
+    }
+    if (data.containsKey('includeTransaction')) {
+      final l$includeTransaction = data['includeTransaction'];
+      result$data['includeTransaction'] = (l$includeTransaction as bool?);
+    }
+    return Variables$Subscription$SubscribeTransactions._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  Input$TransactionFilter? get filter =>
+      (_$data['filter'] as Input$TransactionFilter?);
+
+  String? get after => (_$data['after'] as String?);
+
+  bool? get includeEffects => (_$data['includeEffects'] as bool?);
+
+  bool? get includeEvents => (_$data['includeEvents'] as bool?);
+
+  bool? get includeBalanceChanges => (_$data['includeBalanceChanges'] as bool?);
+
+  bool? get includeEffectsJson => (_$data['includeEffectsJson'] as bool?);
+
+  bool? get includeBcs => (_$data['includeBcs'] as bool?);
+
+  bool? get includeTransaction => (_$data['includeTransaction'] as bool?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    if (_$data.containsKey('filter')) {
+      final l$filter = filter;
+      result$data['filter'] = l$filter?.toJson();
+    }
+    if (_$data.containsKey('after')) {
+      final l$after = after;
+      result$data['after'] = l$after;
+    }
+    if (_$data.containsKey('includeEffects')) {
+      final l$includeEffects = includeEffects;
+      result$data['includeEffects'] = l$includeEffects;
+    }
+    if (_$data.containsKey('includeEvents')) {
+      final l$includeEvents = includeEvents;
+      result$data['includeEvents'] = l$includeEvents;
+    }
+    if (_$data.containsKey('includeBalanceChanges')) {
+      final l$includeBalanceChanges = includeBalanceChanges;
+      result$data['includeBalanceChanges'] = l$includeBalanceChanges;
+    }
+    if (_$data.containsKey('includeEffectsJson')) {
+      final l$includeEffectsJson = includeEffectsJson;
+      result$data['includeEffectsJson'] = l$includeEffectsJson;
+    }
+    if (_$data.containsKey('includeBcs')) {
+      final l$includeBcs = includeBcs;
+      result$data['includeBcs'] = l$includeBcs;
+    }
+    if (_$data.containsKey('includeTransaction')) {
+      final l$includeTransaction = includeTransaction;
+      result$data['includeTransaction'] = l$includeTransaction;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Variables$Subscription$SubscribeTransactions ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$filter = filter;
+    final lOther$filter = other.filter;
+    if (_$data.containsKey('filter') != other._$data.containsKey('filter')) {
+      return false;
+    }
+    if (l$filter != lOther$filter) {
+      return false;
+    }
+    final l$after = after;
+    final lOther$after = other.after;
+    if (_$data.containsKey('after') != other._$data.containsKey('after')) {
+      return false;
+    }
+    if (l$after != lOther$after) {
+      return false;
+    }
+    final l$includeEffects = includeEffects;
+    final lOther$includeEffects = other.includeEffects;
+    if (_$data.containsKey('includeEffects') !=
+        other._$data.containsKey('includeEffects')) {
+      return false;
+    }
+    if (l$includeEffects != lOther$includeEffects) {
+      return false;
+    }
+    final l$includeEvents = includeEvents;
+    final lOther$includeEvents = other.includeEvents;
+    if (_$data.containsKey('includeEvents') !=
+        other._$data.containsKey('includeEvents')) {
+      return false;
+    }
+    if (l$includeEvents != lOther$includeEvents) {
+      return false;
+    }
+    final l$includeBalanceChanges = includeBalanceChanges;
+    final lOther$includeBalanceChanges = other.includeBalanceChanges;
+    if (_$data.containsKey('includeBalanceChanges') !=
+        other._$data.containsKey('includeBalanceChanges')) {
+      return false;
+    }
+    if (l$includeBalanceChanges != lOther$includeBalanceChanges) {
+      return false;
+    }
+    final l$includeEffectsJson = includeEffectsJson;
+    final lOther$includeEffectsJson = other.includeEffectsJson;
+    if (_$data.containsKey('includeEffectsJson') !=
+        other._$data.containsKey('includeEffectsJson')) {
+      return false;
+    }
+    if (l$includeEffectsJson != lOther$includeEffectsJson) {
+      return false;
+    }
+    final l$includeBcs = includeBcs;
+    final lOther$includeBcs = other.includeBcs;
+    if (_$data.containsKey('includeBcs') !=
+        other._$data.containsKey('includeBcs')) {
+      return false;
+    }
+    if (l$includeBcs != lOther$includeBcs) {
+      return false;
+    }
+    final l$includeTransaction = includeTransaction;
+    final lOther$includeTransaction = other.includeTransaction;
+    if (_$data.containsKey('includeTransaction') !=
+        other._$data.containsKey('includeTransaction')) {
+      return false;
+    }
+    if (l$includeTransaction != lOther$includeTransaction) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$filter = filter;
+    final l$after = after;
+    final l$includeEffects = includeEffects;
+    final l$includeEvents = includeEvents;
+    final l$includeBalanceChanges = includeBalanceChanges;
+    final l$includeEffectsJson = includeEffectsJson;
+    final l$includeBcs = includeBcs;
+    final l$includeTransaction = includeTransaction;
+    return Object.hashAll([
+      _$data.containsKey('filter') ? l$filter : const {},
+      _$data.containsKey('after') ? l$after : const {},
+      _$data.containsKey('includeEffects') ? l$includeEffects : const {},
+      _$data.containsKey('includeEvents') ? l$includeEvents : const {},
+      _$data.containsKey('includeBalanceChanges')
+          ? l$includeBalanceChanges
+          : const {},
+      _$data.containsKey('includeEffectsJson')
+          ? l$includeEffectsJson
+          : const {},
+      _$data.containsKey('includeBcs') ? l$includeBcs : const {},
+      _$data.containsKey('includeTransaction')
+          ? l$includeTransaction
+          : const {},
+    ]);
+  }
+}
+
+class Subscription$SubscribeTransactions {
+  Subscription$SubscribeTransactions({required this.transactions});
+
+  factory Subscription$SubscribeTransactions.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$transactions = json['transactions'];
+    return Subscription$SubscribeTransactions(
+      transactions: Subscription$SubscribeTransactions$transactions.fromJson(
+        (l$transactions as Map<String, dynamic>),
+      ),
+    );
+  }
+
+  final Subscription$SubscribeTransactions$transactions transactions;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$transactions = transactions;
+    _resultData['transactions'] = l$transactions.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$transactions = transactions;
+    return Object.hashAll([l$transactions]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Subscription$SubscribeTransactions ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$transactions = transactions;
+    final lOther$transactions = other.transactions;
+    if (l$transactions != lOther$transactions) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const documentNodeSubscriptionSubscribeTransactions = DocumentNode(
+  definitions: [
+    OperationDefinitionNode(
+      type: OperationType.subscription,
+      name: NameNode(value: 'SubscribeTransactions'),
+      variableDefinitions: [
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'filter')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'TransactionFilter'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'after')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeEffects')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeEvents')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(
+            name: NameNode(value: 'includeBalanceChanges'),
+          ),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeEffectsJson')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeBcs')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'includeTransaction')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'Boolean'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: BooleanValueNode(value: false)),
+          directives: [],
+        ),
+      ],
+      directives: [],
+      selectionSet: SelectionSetNode(
+        selections: [
+          FieldNode(
+            name: NameNode(value: 'transactions'),
+            alias: null,
+            arguments: [
+              ArgumentNode(
+                name: NameNode(value: 'filter'),
+                value: VariableNode(name: NameNode(value: 'filter')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'after'),
+                value: VariableNode(name: NameNode(value: 'after')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'progress'),
+                value: BooleanValueNode(value: true),
+              ),
+            ],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'cursor'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: null,
+                ),
+                FieldNode(
+                  name: NameNode(value: 'node'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FragmentSpreadNode(
+                        name: NameNode(value: 'CoreTransactionFields'),
+                        directives: [],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    fragmentDefinitionCoreTransactionFields,
+    fragmentDefinitionCoreBalanceChangePage,
+    fragmentDefinitionCoreEventPage,
+  ],
+);
+
+class Subscription$SubscribeTransactions$transactions {
+  Subscription$SubscribeTransactions$transactions({
+    required this.cursor,
+    this.node,
+  });
+
+  factory Subscription$SubscribeTransactions$transactions.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$cursor = json['cursor'];
+    final l$node = json['node'];
+    return Subscription$SubscribeTransactions$transactions(
+      cursor: (l$cursor as String),
+      node: l$node == null
+          ? null
+          : Fragment$CoreTransactionFields.fromJson(
+              (l$node as Map<String, dynamic>),
+            ),
+    );
+  }
+
+  final String cursor;
+
+  final Fragment$CoreTransactionFields? node;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$cursor = cursor;
+    _resultData['cursor'] = l$cursor;
+    final l$node = node;
+    _resultData['node'] = l$node?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$cursor = cursor;
+    final l$node = node;
+    return Object.hashAll([l$cursor, l$node]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Subscription$SubscribeTransactions$transactions ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$cursor = cursor;
+    final lOther$cursor = other.cursor;
+    if (l$cursor != lOther$cursor) {
+      return false;
+    }
+    final l$node = node;
+    final lOther$node = other.node;
+    if (l$node != lOther$node) {
+      return false;
+    }
+    return true;
+  }
+}
+
+class Variables$Subscription$SubscribeEvents {
+  factory Variables$Subscription$SubscribeEvents({
+    Input$EventFilter? filter,
+    String? after,
+  }) => Variables$Subscription$SubscribeEvents._({
+    if (filter != null) r'filter': filter,
+    if (after != null) r'after': after,
+  });
+
+  Variables$Subscription$SubscribeEvents._(this._$data);
+
+  factory Variables$Subscription$SubscribeEvents.fromJson(
+    Map<String, dynamic> data,
+  ) {
+    final result$data = <String, dynamic>{};
+    if (data.containsKey('filter')) {
+      final l$filter = data['filter'];
+      result$data['filter'] = l$filter == null
+          ? null
+          : Input$EventFilter.fromJson((l$filter as Map<String, dynamic>));
+    }
+    if (data.containsKey('after')) {
+      final l$after = data['after'];
+      result$data['after'] = (l$after as String?);
+    }
+    return Variables$Subscription$SubscribeEvents._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  Input$EventFilter? get filter => (_$data['filter'] as Input$EventFilter?);
+
+  String? get after => (_$data['after'] as String?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    if (_$data.containsKey('filter')) {
+      final l$filter = filter;
+      result$data['filter'] = l$filter?.toJson();
+    }
+    if (_$data.containsKey('after')) {
+      final l$after = after;
+      result$data['after'] = l$after;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Variables$Subscription$SubscribeEvents ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$filter = filter;
+    final lOther$filter = other.filter;
+    if (_$data.containsKey('filter') != other._$data.containsKey('filter')) {
+      return false;
+    }
+    if (l$filter != lOther$filter) {
+      return false;
+    }
+    final l$after = after;
+    final lOther$after = other.after;
+    if (_$data.containsKey('after') != other._$data.containsKey('after')) {
+      return false;
+    }
+    if (l$after != lOther$after) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$filter = filter;
+    final l$after = after;
+    return Object.hashAll([
+      _$data.containsKey('filter') ? l$filter : const {},
+      _$data.containsKey('after') ? l$after : const {},
+    ]);
+  }
+}
+
+class Subscription$SubscribeEvents {
+  Subscription$SubscribeEvents({required this.events});
+
+  factory Subscription$SubscribeEvents.fromJson(Map<String, dynamic> json) {
+    final l$events = json['events'];
+    return Subscription$SubscribeEvents(
+      events: Subscription$SubscribeEvents$events.fromJson(
+        (l$events as Map<String, dynamic>),
+      ),
+    );
+  }
+
+  final Subscription$SubscribeEvents$events events;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$events = events;
+    _resultData['events'] = l$events.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$events = events;
+    return Object.hashAll([l$events]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Subscription$SubscribeEvents ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$events = events;
+    final lOther$events = other.events;
+    if (l$events != lOther$events) {
+      return false;
+    }
+    return true;
+  }
+}
+
+const documentNodeSubscriptionSubscribeEvents = DocumentNode(
+  definitions: [
+    OperationDefinitionNode(
+      type: OperationType.subscription,
+      name: NameNode(value: 'SubscribeEvents'),
+      variableDefinitions: [
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'filter')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'EventFilter'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+        VariableDefinitionNode(
+          variable: VariableNode(name: NameNode(value: 'after')),
+          type: NamedTypeNode(
+            name: NameNode(value: 'String'),
+            isNonNull: false,
+          ),
+          defaultValue: DefaultValueNode(value: null),
+          directives: [],
+        ),
+      ],
+      directives: [],
+      selectionSet: SelectionSetNode(
+        selections: [
+          FieldNode(
+            name: NameNode(value: 'events'),
+            alias: null,
+            arguments: [
+              ArgumentNode(
+                name: NameNode(value: 'filter'),
+                value: VariableNode(name: NameNode(value: 'filter')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'after'),
+                value: VariableNode(name: NameNode(value: 'after')),
+              ),
+              ArgumentNode(
+                name: NameNode(value: 'progress'),
+                value: BooleanValueNode(value: true),
+              ),
+            ],
+            directives: [],
+            selectionSet: SelectionSetNode(
+              selections: [
+                FieldNode(
+                  name: NameNode(value: 'cursor'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: null,
+                ),
+                FieldNode(
+                  name: NameNode(value: 'node'),
+                  alias: null,
+                  arguments: [],
+                  directives: [],
+                  selectionSet: SelectionSetNode(
+                    selections: [
+                      FragmentSpreadNode(
+                        name: NameNode(value: 'CoreListedEvent'),
+                        directives: [],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    fragmentDefinitionCoreListedEvent,
+  ],
+);
+
+class Subscription$SubscribeEvents$events {
+  Subscription$SubscribeEvents$events({required this.cursor, this.node});
+
+  factory Subscription$SubscribeEvents$events.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final l$cursor = json['cursor'];
+    final l$node = json['node'];
+    return Subscription$SubscribeEvents$events(
+      cursor: (l$cursor as String),
+      node: l$node == null
+          ? null
+          : Fragment$CoreListedEvent.fromJson((l$node as Map<String, dynamic>)),
+    );
+  }
+
+  final String cursor;
+
+  final Fragment$CoreListedEvent? node;
+
+  Map<String, dynamic> toJson() {
+    final _resultData = <String, dynamic>{};
+    final l$cursor = cursor;
+    _resultData['cursor'] = l$cursor;
+    final l$node = node;
+    _resultData['node'] = l$node?.toJson();
+    return _resultData;
+  }
+
+  @override
+  int get hashCode {
+    final l$cursor = cursor;
+    final l$node = node;
+    return Object.hashAll([l$cursor, l$node]);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Subscription$SubscribeEvents$events ||
+        runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$cursor = cursor;
+    final lOther$cursor = other.cursor;
+    if (l$cursor != lOther$cursor) {
+      return false;
+    }
+    final l$node = node;
+    final lOther$node = other.node;
+    if (l$node != lOther$node) {
       return false;
     }
     return true;

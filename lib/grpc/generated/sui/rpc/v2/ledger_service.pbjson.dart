@@ -136,11 +136,31 @@ const GetObjectRequest$json = {
       '10': 'readMask',
       '17': true
     },
+    {
+      '1': 'at_checkpoint',
+      '3': 4,
+      '4': 1,
+      '5': 4,
+      '9': 3,
+      '10': 'atCheckpoint',
+      '17': true
+    },
+    {
+      '1': 'max_version',
+      '3': 5,
+      '4': 1,
+      '5': 4,
+      '9': 4,
+      '10': 'maxVersion',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_object_id'},
     {'1': '_version'},
     {'1': '_read_mask'},
+    {'1': '_at_checkpoint'},
+    {'1': '_max_version'},
   ],
 };
 
@@ -148,8 +168,10 @@ const GetObjectRequest$json = {
 final $typed_data.Uint8List getObjectRequestDescriptor = $convert.base64Decode(
     'ChBHZXRPYmplY3RSZXF1ZXN0EiAKCW9iamVjdF9pZBgBIAEoCUgAUghvYmplY3RJZIgBARIdCg'
     'd2ZXJzaW9uGAIgASgESAFSB3ZlcnNpb26IAQESPAoJcmVhZF9tYXNrGAMgASgLMhouZ29vZ2xl'
-    'LnByb3RvYnVmLkZpZWxkTWFza0gCUghyZWFkTWFza4gBAUIMCgpfb2JqZWN0X2lkQgoKCF92ZX'
-    'JzaW9uQgwKCl9yZWFkX21hc2s=');
+    'LnByb3RvYnVmLkZpZWxkTWFza0gCUghyZWFkTWFza4gBARIoCg1hdF9jaGVja3BvaW50GAQgAS'
+    'gESANSDGF0Q2hlY2twb2ludIgBARIkCgttYXhfdmVyc2lvbhgFIAEoBEgEUgptYXhWZXJzaW9u'
+    'iAEBQgwKCl9vYmplY3RfaWRCCgoIX3ZlcnNpb25CDAoKX3JlYWRfbWFza0IQCg5fYXRfY2hlY2'
+    'twb2ludEIOCgxfbWF4X3ZlcnNpb24=');
 
 @$core.Deprecated('Use getObjectResponseDescriptor instead')
 const GetObjectResponse$json = {
@@ -264,6 +286,231 @@ final $typed_data.Uint8List getObjectResultDescriptor = $convert.base64Decode(
     'Cg9HZXRPYmplY3RSZXN1bHQSLAoGb2JqZWN0GAEgASgLMhIuc3VpLnJwYy52Mi5PYmplY3RIAF'
     'IGb2JqZWN0EioKBWVycm9yGAIgASgLMhIuZ29vZ2xlLnJwYy5TdGF0dXNIAFIFZXJyb3JCCAoG'
     'cmVzdWx0');
+
+@$core.Deprecated('Use listObjectVersionsRequestDescriptor instead')
+const ListObjectVersionsRequest$json = {
+  '1': 'ListObjectVersionsRequest',
+  '2': [
+    {
+      '1': 'object_id',
+      '3': 1,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'objectId',
+      '17': true
+    },
+    {
+      '1': 'read_mask',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.FieldMask',
+      '9': 1,
+      '10': 'readMask',
+      '17': true
+    },
+    {
+      '1': 'options',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryOptions',
+      '9': 2,
+      '10': 'options',
+      '17': true
+    },
+    {
+      '1': 'start_version',
+      '3': 4,
+      '4': 1,
+      '5': 4,
+      '9': 3,
+      '10': 'startVersion',
+      '17': true
+    },
+    {
+      '1': 'end_version',
+      '3': 5,
+      '4': 1,
+      '5': 4,
+      '9': 4,
+      '10': 'endVersion',
+      '17': true
+    },
+    {
+      '1': 'removal_read_mask',
+      '3': 7,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.FieldMask',
+      '9': 5,
+      '10': 'removalReadMask',
+      '17': true
+    },
+    {
+      '1': 'start_checkpoint',
+      '3': 8,
+      '4': 1,
+      '5': 4,
+      '9': 6,
+      '10': 'startCheckpoint',
+      '17': true
+    },
+    {
+      '1': 'end_checkpoint',
+      '3': 9,
+      '4': 1,
+      '5': 4,
+      '9': 7,
+      '10': 'endCheckpoint',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_object_id'},
+    {'1': '_read_mask'},
+    {'1': '_options'},
+    {'1': '_start_version'},
+    {'1': '_end_version'},
+    {'1': '_removal_read_mask'},
+    {'1': '_start_checkpoint'},
+    {'1': '_end_checkpoint'},
+  ],
+  '9': [
+    {'1': 6, '2': 7},
+  ],
+};
+
+/// Descriptor for `ListObjectVersionsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listObjectVersionsRequestDescriptor = $convert.base64Decode(
+    'ChlMaXN0T2JqZWN0VmVyc2lvbnNSZXF1ZXN0EiAKCW9iamVjdF9pZBgBIAEoCUgAUghvYmplY3'
+    'RJZIgBARI8CglyZWFkX21hc2sYAiABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrSAFS'
+    'CHJlYWRNYXNriAEBEjcKB29wdGlvbnMYAyABKAsyGC5zdWkucnBjLnYyLlF1ZXJ5T3B0aW9uc0'
+    'gCUgdvcHRpb25ziAEBEigKDXN0YXJ0X3ZlcnNpb24YBCABKARIA1IMc3RhcnRWZXJzaW9uiAEB'
+    'EiQKC2VuZF92ZXJzaW9uGAUgASgESARSCmVuZFZlcnNpb26IAQESSwoRcmVtb3ZhbF9yZWFkX2'
+    '1hc2sYByABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrSAVSD3JlbW92YWxSZWFkTWFz'
+    'a4gBARIuChBzdGFydF9jaGVja3BvaW50GAggASgESAZSD3N0YXJ0Q2hlY2twb2ludIgBARIqCg'
+    '5lbmRfY2hlY2twb2ludBgJIAEoBEgHUg1lbmRDaGVja3BvaW50iAEBQgwKCl9vYmplY3RfaWRC'
+    'DAoKX3JlYWRfbWFza0IKCghfb3B0aW9uc0IQCg5fc3RhcnRfdmVyc2lvbkIOCgxfZW5kX3Zlcn'
+    'Npb25CFAoSX3JlbW92YWxfcmVhZF9tYXNrQhMKEV9zdGFydF9jaGVja3BvaW50QhEKD19lbmRf'
+    'Y2hlY2twb2ludEoECAYQBw==');
+
+@$core.Deprecated('Use listObjectVersionsResponseDescriptor instead')
+const ListObjectVersionsResponse$json = {
+  '1': 'ListObjectVersionsResponse',
+  '2': [
+    {
+      '1': 'object',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.Object',
+      '9': 0,
+      '10': 'object'
+    },
+    {
+      '1': 'removal',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ObjectRemoval',
+      '9': 0,
+      '10': 'removal'
+    },
+    {
+      '1': 'cursor',
+      '3': 2,
+      '4': 1,
+      '5': 12,
+      '9': 1,
+      '10': 'cursor',
+      '17': true
+    },
+    {
+      '1': 'end',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryEnd',
+      '9': 2,
+      '10': 'end',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': 'item'},
+    {'1': '_cursor'},
+    {'1': '_end'},
+  ],
+};
+
+/// Descriptor for `ListObjectVersionsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listObjectVersionsResponseDescriptor = $convert.base64Decode(
+    'ChpMaXN0T2JqZWN0VmVyc2lvbnNSZXNwb25zZRIsCgZvYmplY3QYASABKAsyEi5zdWkucnBjLn'
+    'YyLk9iamVjdEgAUgZvYmplY3QSNQoHcmVtb3ZhbBgEIAEoCzIZLnN1aS5ycGMudjIuT2JqZWN0'
+    'UmVtb3ZhbEgAUgdyZW1vdmFsEhsKBmN1cnNvchgCIAEoDEgBUgZjdXJzb3KIAQESKwoDZW5kGA'
+    'MgASgLMhQuc3VpLnJwYy52Mi5RdWVyeUVuZEgCUgNlbmSIAQFCBgoEaXRlbUIJCgdfY3Vyc29y'
+    'QgYKBF9lbmQ=');
+
+@$core.Deprecated('Use objectRemovalDescriptor instead')
+const ObjectRemoval$json = {
+  '1': 'ObjectRemoval',
+  '2': [
+    {
+      '1': 'version',
+      '3': 1,
+      '4': 1,
+      '5': 4,
+      '9': 0,
+      '10': 'version',
+      '17': true
+    },
+    {
+      '1': 'kind',
+      '3': 2,
+      '4': 1,
+      '5': 14,
+      '6': '.sui.rpc.v2.ObjectRemoval.Kind',
+      '9': 1,
+      '10': 'kind',
+      '17': true
+    },
+    {
+      '1': 'transaction',
+      '3': 3,
+      '4': 1,
+      '5': 9,
+      '9': 2,
+      '10': 'transaction',
+      '17': true
+    },
+  ],
+  '4': [ObjectRemoval_Kind$json],
+  '8': [
+    {'1': '_version'},
+    {'1': '_kind'},
+    {'1': '_transaction'},
+  ],
+};
+
+@$core.Deprecated('Use objectRemovalDescriptor instead')
+const ObjectRemoval_Kind$json = {
+  '1': 'Kind',
+  '2': [
+    {'1': 'KIND_UNKNOWN', '2': 0},
+    {'1': 'DELETED', '2': 1},
+    {'1': 'WRAPPED', '2': 2},
+  ],
+};
+
+/// Descriptor for `ObjectRemoval`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List objectRemovalDescriptor = $convert.base64Decode(
+    'Cg1PYmplY3RSZW1vdmFsEh0KB3ZlcnNpb24YASABKARIAFIHdmVyc2lvbogBARI3CgRraW5kGA'
+    'IgASgOMh4uc3VpLnJwYy52Mi5PYmplY3RSZW1vdmFsLktpbmRIAVIEa2luZIgBARIlCgt0cmFu'
+    'c2FjdGlvbhgDIAEoCUgCUgt0cmFuc2FjdGlvbogBASIyCgRLaW5kEhAKDEtJTkRfVU5LTk9XTh'
+    'AAEgsKB0RFTEVURUQQARILCgdXUkFQUEVEEAJCCgoIX3ZlcnNpb25CBwoFX2tpbmRCDgoMX3Ry'
+    'YW5zYWN0aW9u');
 
 @$core.Deprecated('Use getTransactionRequestDescriptor instead')
 const GetTransactionRequest$json = {
@@ -516,6 +763,68 @@ const GetEpochResponse$json = {
 final $typed_data.Uint8List getEpochResponseDescriptor = $convert.base64Decode(
     'ChBHZXRFcG9jaFJlc3BvbnNlEiwKBWVwb2NoGAEgASgLMhEuc3VpLnJwYy52Mi5FcG9jaEgAUg'
     'VlcG9jaIgBAUIICgZfZXBvY2g=');
+
+@$core.Deprecated('Use getProtocolConfigRequestDescriptor instead')
+const GetProtocolConfigRequest$json = {
+  '1': 'GetProtocolConfigRequest',
+  '2': [
+    {
+      '1': 'version',
+      '3': 1,
+      '4': 1,
+      '5': 4,
+      '9': 0,
+      '10': 'version',
+      '17': true
+    },
+    {
+      '1': 'read_mask',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.FieldMask',
+      '9': 1,
+      '10': 'readMask',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_version'},
+    {'1': '_read_mask'},
+  ],
+};
+
+/// Descriptor for `GetProtocolConfigRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getProtocolConfigRequestDescriptor = $convert.base64Decode(
+    'ChhHZXRQcm90b2NvbENvbmZpZ1JlcXVlc3QSHQoHdmVyc2lvbhgBIAEoBEgAUgd2ZXJzaW9uiA'
+    'EBEjwKCXJlYWRfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tIAVIIcmVh'
+    'ZE1hc2uIAQFCCgoIX3ZlcnNpb25CDAoKX3JlYWRfbWFzaw==');
+
+@$core.Deprecated('Use getProtocolConfigResponseDescriptor instead')
+const GetProtocolConfigResponse$json = {
+  '1': 'GetProtocolConfigResponse',
+  '2': [
+    {
+      '1': 'protocol_config',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ProtocolConfig',
+      '9': 0,
+      '10': 'protocolConfig',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_protocol_config'},
+  ],
+};
+
+/// Descriptor for `GetProtocolConfigResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getProtocolConfigResponseDescriptor = $convert.base64Decode(
+    'ChlHZXRQcm90b2NvbENvbmZpZ1Jlc3BvbnNlEkgKD3Byb3RvY29sX2NvbmZpZxgBIAEoCzIaLn'
+    'N1aS5ycGMudjIuUHJvdG9jb2xDb25maWdIAFIOcHJvdG9jb2xDb25maWeIAQFCEgoQX3Byb3Rv'
+    'Y29sX2NvbmZpZw==');
 
 @$core.Deprecated('Use listCheckpointsRequestDescriptor instead')
 const ListCheckpointsRequest$json = {

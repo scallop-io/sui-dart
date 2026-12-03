@@ -60,6 +60,15 @@ class MovePackageServiceClient extends $grpc.Client {
     return $createUnaryCall(_$listPackageVersions, request, options: options);
   }
 
+  /// List the system packages as of a checkpoint, or the latest set, each at
+  /// its latest version then.
+  $grpc.ResponseFuture<$0.ListSystemPackagesResponse> listSystemPackages(
+    $0.ListSystemPackagesRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$listSystemPackages, request, options: options);
+  }
+
   // method descriptors
 
   static final _$getPackage =
@@ -82,6 +91,11 @@ class MovePackageServiceClient extends $grpc.Client {
       '/sui.rpc.v2.MovePackageService/ListPackageVersions',
       ($0.ListPackageVersionsRequest value) => value.writeToBuffer(),
       $0.ListPackageVersionsResponse.fromBuffer);
+  static final _$listSystemPackages = $grpc.ClientMethod<
+          $0.ListSystemPackagesRequest, $0.ListSystemPackagesResponse>(
+      '/sui.rpc.v2.MovePackageService/ListSystemPackages',
+      ($0.ListSystemPackagesRequest value) => value.writeToBuffer(),
+      $0.ListSystemPackagesResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('sui.rpc.v2.MovePackageService')
@@ -123,6 +137,15 @@ abstract class MovePackageServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.ListPackageVersionsRequest.fromBuffer(value),
         ($0.ListPackageVersionsResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.ListSystemPackagesRequest,
+            $0.ListSystemPackagesResponse>(
+        'ListSystemPackages',
+        listSystemPackages_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.ListSystemPackagesRequest.fromBuffer(value),
+        ($0.ListSystemPackagesResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.GetPackageResponse> getPackage_Pre($grpc.ServiceCall $call,
@@ -157,4 +180,13 @@ abstract class MovePackageServiceBase extends $grpc.Service {
 
   $async.Future<$0.ListPackageVersionsResponse> listPackageVersions(
       $grpc.ServiceCall call, $0.ListPackageVersionsRequest request);
+
+  $async.Future<$0.ListSystemPackagesResponse> listSystemPackages_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.ListSystemPackagesRequest> $request) async {
+    return listSystemPackages($call, await $request);
+  }
+
+  $async.Future<$0.ListSystemPackagesResponse> listSystemPackages(
+      $grpc.ServiceCall call, $0.ListSystemPackagesRequest request);
 }

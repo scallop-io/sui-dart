@@ -75,6 +75,15 @@ const UserSignature$json = {
       '9': 0,
       '10': 'passkey'
     },
+    {
+      '1': 'zklogin_v2',
+      '3': 7,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ZkLoginAuthenticatorV2',
+      '9': 0,
+      '10': 'zkloginV2'
+    },
   ],
   '8': [
     {'1': 'signature'},
@@ -91,8 +100,9 @@ final $typed_data.Uint8List userSignatureDescriptor = $convert.base64Decode(
     'xlEkUKCG11bHRpc2lnGAQgASgLMicuc3VpLnJwYy52Mi5NdWx0aXNpZ0FnZ3JlZ2F0ZWRTaWdu'
     'YXR1cmVIAFIIbXVsdGlzaWcSPAoHemtsb2dpbhgFIAEoCzIgLnN1aS5ycGMudjIuWmtMb2dpbk'
     'F1dGhlbnRpY2F0b3JIAFIHemtsb2dpbhI8CgdwYXNza2V5GAYgASgLMiAuc3VpLnJwYy52Mi5Q'
-    'YXNza2V5QXV0aGVudGljYXRvckgAUgdwYXNza2V5QgsKCXNpZ25hdHVyZUIGCgRfYmNzQgkKB1'
-    '9zY2hlbWU=');
+    'YXNza2V5QXV0aGVudGljYXRvckgAUgdwYXNza2V5EkMKCnprbG9naW5fdjIYByABKAsyIi5zdW'
+    'kucnBjLnYyLlprTG9naW5BdXRoZW50aWNhdG9yVjJIAFIJemtsb2dpblYyQgsKCXNpZ25hdHVy'
+    'ZUIGCgRfYmNzQgkKB19zY2hlbWU=');
 
 @$core.Deprecated('Use simpleSignatureDescriptor instead')
 const SimpleSignature$json = {
@@ -386,12 +396,23 @@ const MultisigMemberSignature$json = {
       '10': 'passkey',
       '17': true
     },
+    {
+      '1': 'zklogin_v2',
+      '3': 5,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ZkLoginAuthenticatorV2',
+      '9': 4,
+      '10': 'zkloginV2',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_scheme'},
     {'1': '_signature'},
     {'1': '_zklogin'},
     {'1': '_passkey'},
+    {'1': '_zklogin_v2'},
   ],
 };
 
@@ -401,8 +422,9 @@ final $typed_data.Uint8List multisigMemberSignatureDescriptor = $convert.base64D
     'NpZ25hdHVyZVNjaGVtZUgAUgZzY2hlbWWIAQESIQoJc2lnbmF0dXJlGAIgASgMSAFSCXNpZ25h'
     'dHVyZYgBARI/Cgd6a2xvZ2luGAMgASgLMiAuc3VpLnJwYy52Mi5aa0xvZ2luQXV0aGVudGljYX'
     'RvckgCUgd6a2xvZ2luiAEBEj8KB3Bhc3NrZXkYBCABKAsyIC5zdWkucnBjLnYyLlBhc3NrZXlB'
-    'dXRoZW50aWNhdG9ySANSB3Bhc3NrZXmIAQFCCQoHX3NjaGVtZUIMCgpfc2lnbmF0dXJlQgoKCF'
-    '96a2xvZ2luQgoKCF9wYXNza2V5');
+    'dXRoZW50aWNhdG9ySANSB3Bhc3NrZXmIAQESRgoKemtsb2dpbl92MhgFIAEoCzIiLnN1aS5ycG'
+    'MudjIuWmtMb2dpbkF1dGhlbnRpY2F0b3JWMkgEUgl6a2xvZ2luVjKIAQFCCQoHX3NjaGVtZUIM'
+    'Cgpfc2lnbmF0dXJlQgoKCF96a2xvZ2luQgoKCF9wYXNza2V5Qg0KC196a2xvZ2luX3Yy');
 
 @$core.Deprecated('Use zkLoginAuthenticatorDescriptor instead')
 const ZkLoginAuthenticator$json = {
@@ -477,6 +499,79 @@ final $typed_data.Uint8List zkLoginAuthenticatorDescriptor = $convert.base64Deco
     'gLMhEuc3VpLnJwYy52Mi5Kd2tJZEgEUgVqd2tJZIgBAUIJCgdfaW5wdXRzQgwKCl9tYXhfZXBv'
     'Y2hCDAoKX3NpZ25hdHVyZUIUChJfcHVibGljX2lkZW50aWZpZXJCCQoHX2p3a19pZA==');
 
+@$core.Deprecated('Use zkLoginAuthenticatorV2Descriptor instead')
+const ZkLoginAuthenticatorV2$json = {
+  '1': 'ZkLoginAuthenticatorV2',
+  '2': [
+    {
+      '1': 'inputs',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ZkLoginInputsV2',
+      '9': 0,
+      '10': 'inputs',
+      '17': true
+    },
+    {
+      '1': 'max_epoch',
+      '3': 2,
+      '4': 1,
+      '5': 4,
+      '9': 1,
+      '10': 'maxEpoch',
+      '17': true
+    },
+    {
+      '1': 'signature',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.SimpleSignature',
+      '9': 2,
+      '10': 'signature',
+      '17': true
+    },
+    {
+      '1': 'public_identifier',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ZkLoginPublicIdentifier',
+      '9': 3,
+      '10': 'publicIdentifier',
+      '17': true
+    },
+    {
+      '1': 'jwk_id',
+      '3': 5,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.JwkId',
+      '9': 4,
+      '10': 'jwkId',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_inputs'},
+    {'1': '_max_epoch'},
+    {'1': '_signature'},
+    {'1': '_public_identifier'},
+    {'1': '_jwk_id'},
+  ],
+};
+
+/// Descriptor for `ZkLoginAuthenticatorV2`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List zkLoginAuthenticatorV2Descriptor = $convert.base64Decode(
+    'ChZaa0xvZ2luQXV0aGVudGljYXRvclYyEjgKBmlucHV0cxgBIAEoCzIbLnN1aS5ycGMudjIuWm'
+    'tMb2dpbklucHV0c1YySABSBmlucHV0c4gBARIgCgltYXhfZXBvY2gYAiABKARIAVIIbWF4RXBv'
+    'Y2iIAQESPgoJc2lnbmF0dXJlGAMgASgLMhsuc3VpLnJwYy52Mi5TaW1wbGVTaWduYXR1cmVIAl'
+    'IJc2lnbmF0dXJliAEBElUKEXB1YmxpY19pZGVudGlmaWVyGAQgASgLMiMuc3VpLnJwYy52Mi5a'
+    'a0xvZ2luUHVibGljSWRlbnRpZmllckgDUhBwdWJsaWNJZGVudGlmaWVyiAEBEi0KBmp3a19pZB'
+    'gFIAEoCzIRLnN1aS5ycGMudjIuSndrSWRIBFIFandrSWSIAQFCCQoHX2lucHV0c0IMCgpfbWF4'
+    'X2Vwb2NoQgwKCl9zaWduYXR1cmVCFAoSX3B1YmxpY19pZGVudGlmaWVyQgkKB19qd2tfaWQ=');
+
 @$core.Deprecated('Use zkLoginInputsDescriptor instead')
 const ZkLoginInputs$json = {
   '1': 'ZkLoginInputs',
@@ -536,6 +631,64 @@ final $typed_data.Uint8List zkLoginInputsDescriptor = $convert.base64Decode(
     'VyX2Jhc2U2NBgDIAEoCUgCUgxoZWFkZXJCYXNlNjSIAQESJgoMYWRkcmVzc19zZWVkGAQgASgJ'
     'SANSC2FkZHJlc3NTZWVkiAEBQg8KDV9wcm9vZl9wb2ludHNCFQoTX2lzc19iYXNlNjRfZGV0YW'
     'lsc0IQCg5faGVhZGVyX2Jhc2U2NEIPCg1fYWRkcmVzc19zZWVk');
+
+@$core.Deprecated('Use zkLoginInputsV2Descriptor instead')
+const ZkLoginInputsV2$json = {
+  '1': 'ZkLoginInputsV2',
+  '2': [
+    {
+      '1': 'proof_points',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ZkLoginProof',
+      '9': 0,
+      '10': 'proofPoints',
+      '17': true
+    },
+    {
+      '1': 'ext_iss',
+      '3': 2,
+      '4': 1,
+      '5': 9,
+      '9': 1,
+      '10': 'extIss',
+      '17': true
+    },
+    {
+      '1': 'header_base64',
+      '3': 3,
+      '4': 1,
+      '5': 9,
+      '9': 2,
+      '10': 'headerBase64',
+      '17': true
+    },
+    {
+      '1': 'address_seed',
+      '3': 4,
+      '4': 1,
+      '5': 12,
+      '9': 3,
+      '10': 'addressSeed',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_proof_points'},
+    {'1': '_ext_iss'},
+    {'1': '_header_base64'},
+    {'1': '_address_seed'},
+  ],
+};
+
+/// Descriptor for `ZkLoginInputsV2`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List zkLoginInputsV2Descriptor = $convert.base64Decode(
+    'Cg9aa0xvZ2luSW5wdXRzVjISQAoMcHJvb2ZfcG9pbnRzGAEgASgLMhguc3VpLnJwYy52Mi5aa0'
+    'xvZ2luUHJvb2ZIAFILcHJvb2ZQb2ludHOIAQESHAoHZXh0X2lzcxgCIAEoCUgBUgZleHRJc3OI'
+    'AQESKAoNaGVhZGVyX2Jhc2U2NBgDIAEoCUgCUgxoZWFkZXJCYXNlNjSIAQESJgoMYWRkcmVzc1'
+    '9zZWVkGAQgASgMSANSC2FkZHJlc3NTZWVkiAEBQg8KDV9wcm9vZl9wb2ludHNCCgoIX2V4dF9p'
+    'c3NCEAoOX2hlYWRlcl9iYXNlNjRCDwoNX2FkZHJlc3Nfc2VlZA==');
 
 @$core.Deprecated('Use zkLoginProofDescriptor instead')
 const ZkLoginProof$json = {

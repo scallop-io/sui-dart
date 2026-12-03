@@ -9,8 +9,9 @@ import 'package:sui_dart/bcs/sui_bcs.dart';
 import 'package:sui_dart/builder/commands.dart';
 import 'package:sui_dart/builder/inputs.dart';
 import 'package:sui_dart/builder/intents/coin_with_balance.dart'
-    show COIN_WITH_BALANCE, resolveCoinBalance;
+    show ALLOWANCE_BALANCE, COIN_WITH_BALANCE, resolveBalances;
 import 'package:sui_dart/builder/pure.dart';
+import 'package:sui_dart/builder/restricted_move_calls.dart';
 import 'package:sui_dart/builder/transaction_block_data.dart';
 import 'package:sui_dart/builder/transaction_resolver.dart';
 import 'package:sui_dart/builder/v1.dart';
@@ -73,7 +74,7 @@ class TransactionResult {
 SuiCoreClient expectClient(BuildOptions options) {
   if (options.client == null) {
     throw ArgumentError(
-      "No provider passed to Transaction#build, but transaction data was not sufficient to build offline.",
+      "No sui client passed to Transaction#build, but transaction data was not sufficient to build offline.",
     );
   }
 
@@ -112,11 +113,24 @@ class BuildOptions {
   /// budget, a `ValidDuring`/`Validity` expiry and no `tx.gas`, payment is `[]`.
   bool assumeSufficientAddressBalances;
 
+  /// Overrides the client's list; `[]` allows all calls.
+  List<String>? restrictedMoveCalls;
+
+  /// Set while an intent resolver runs: the intents registered to it.
+  List<String>? intentNames;
+
   BuildOptions({
     this.client,
     this.onlyTransactionKind = false,
     this.assumeSufficientAddressBalances = false,
+    this.restrictedMoveCalls,
   });
+
+  // a copy, read once: resolvers get `options` and could change it
+  List<String>? get _restricted {
+    final list = restrictedMoveCalls ?? client?.restrictedMoveCalls;
+    return list == null ? null : List.of(list);
+  }
 }
 
 class SerializeTransactionOptions extends BuildOptions {
@@ -127,6 +141,7 @@ class SerializeTransactionOptions extends BuildOptions {
     super.client,
     super.onlyTransactionKind,
     super.assumeSufficientAddressBalances,
+    super.restrictedMoveCalls,
   });
 }
 
@@ -138,6 +153,7 @@ class SignOptions extends BuildOptions {
     super.client,
     super.onlyTransactionKind,
     super.assumeSufficientAddressBalances,
+    super.restrictedMoveCalls,
   });
 }
 
@@ -157,13 +173,31 @@ class Transaction {
 
   /// Builds a `Transaction` from a serialized format: either a `Transaction_serialize`
   /// string, or base64-encoded BCS transaction data.
-  static Transaction from(String serialized) {
+  ///
+  /// [intentResolvers] resolve custom intents in the JSON; an intent with no
+  /// resolver throws.
+  static Transaction from(
+    String serialized, {
+    Map<String, IntentResolver> intentResolvers = const {},
+  }) {
     final tx = Transaction();
     final trimmed = serialized.trim();
     if (trimmed.startsWith('{')) {
       tx._blockData = TransactionBlockDataBuilder.restore(jsonDecode(trimmed));
       // JSON carries intents but not their resolver
-      tx.addIntentResolver(COIN_WITH_BALANCE, resolveCoinBalance);
+      final resolvers = {
+        COIN_WITH_BALANCE: resolveBalances,
+        ALLOWANCE_BALANCE: resolveBalances,
+        ...intentResolvers,
+      };
+      if (!tx.isPreparedForSerialization(
+        supportedIntents: resolvers.keys.toList(),
+      )) {
+        throw StateError(
+          'Transaction has unresolved intents or async thunks. Provide resolvers for any custom intents via the `intentResolvers` option, or call `prepareForSerialization` before copying.',
+        );
+      }
+      resolvers.forEach(tx.addIntentResolver);
     } else {
       // base64-encoded BCS transaction data
       tx._blockData = TransactionBlockDataBuilder.fromBytes(fromB64(trimmed));
@@ -197,7 +231,7 @@ class Transaction {
   void setExpiration(int? epoch) {
     _blockData.expiration = epoch == null
         ? null
-        : TransactionExpiration(epoch: epoch);
+        : TransactionExpiration(epoch: BigInt.from(epoch));
   }
 
   void setTransactionExpiration(TransactionExpiration? expiration) {
@@ -211,6 +245,23 @@ class Transaction {
   void setGasBudget(BigInt budget) {
     _blockData.gasData.budget = budget;
   }
+
+  void setGasBudgetIfNotSet(BigInt budget) {
+    _blockData.gasData.budget ??= budget;
+  }
+
+  final _buildPlugins = <TransactionPlugin>[];
+  final _serializationPlugins = <TransactionPlugin>[];
+
+  /// Runs at build time, before the client resolves what is left.
+  void addBuildPlugin(TransactionPlugin plugin) => _buildPlugins.add(plugin);
+
+  bool hasBuildPlugin(TransactionPlugin plugin) =>
+      _buildPlugins.contains(plugin);
+
+  /// Runs when the transaction is prepared for serialization, before intents.
+  void addSerializationPlugin(TransactionPlugin plugin) =>
+      _serializationPlugins.add(plugin);
 
   void setGasOwner(String owner) {
     _blockData.gasData.owner = _address(owner);
@@ -244,6 +295,14 @@ class Transaction {
 
   Pure? _pure;
 
+  /// Set on a resolver's copy: the per-build `restrictedMoveCalls`.
+  List<String>? _buildRestricted;
+
+  List<String>? _restrictedFor(BuildOptions options) =>
+      options.restrictedMoveCalls == null && _buildRestricted != null
+      ? List.of(_buildRestricted!)
+      : options._restricted;
+
   Pure get pure {
     _pure ??= createPure((dynamic value) {
       if (value is SerializedBcs) {
@@ -271,6 +330,8 @@ class Transaction {
     _blockData = TransactionBlockDataBuilder(transaction?.getData());
     if (transaction != null) {
       _intentResolvers.addAll(transaction._intentResolvers);
+      _buildPlugins.addAll(transaction._buildPlugins);
+      _serializationPlugins.addAll(transaction._serializationPlugins);
     }
   }
 
@@ -340,6 +401,37 @@ class Transaction {
 
   Map<String, dynamic> objectId(String value) {
     return object(value);
+  }
+
+  /// A `FundsWithdrawal` input for a `Balance<T>` of [type] (default SUI)
+  /// from an address balance. [from] is `sender` (default), `sponsor`, or
+  /// `allowance` with [allowance] and [funder].
+  Map<String, dynamic> withdrawal({
+    required Object amount,
+    String? type,
+    String from = 'sender',
+    String? allowance,
+    String? funder,
+  }) {
+    if (from != 'sender' && from != 'sponsor' && from != 'allowance') {
+      throw ArgumentError.value(from, 'from');
+    }
+    if ((from == 'allowance') != (allowance != null && funder != null)) {
+      throw ArgumentError('from: allowance needs allowance and funder');
+    }
+    return _blockData.addInput(
+      'object',
+      Inputs.fundsWithdrawal(
+        // a whole double reads as its integer (5.0 is 5)
+        maxAmount: amount is double && amount == amount.truncateToDouble()
+            ? BigInt.from(amount)
+            : BigInt.parse('$amount'),
+        coinType: type ?? '0x2::sui::SUI',
+        fromSponsor: from == 'sponsor',
+        funder: funder,
+        allowance: allowance,
+      ),
+    );
   }
 
   /// Adds an object input from a fully-resolved object reference (use `object(id)` for an ID).
@@ -431,15 +523,29 @@ class Transaction {
       }
     }
 
-    final steps = <IntentResolver>[];
+    // one resolver may handle several intents; it runs once, with their names
+    final byResolver = <IntentResolver, List<String>>{};
     for (final name in present) {
       if (supportedIntents != null && supportedIntents.contains(name)) continue;
       final resolver = _intentResolvers[name];
       if (resolver == null) {
         throw ArgumentError('Missing intent resolver for $name');
       }
-      steps.add(resolver);
+      (byResolver[resolver] ??= []).add(name);
     }
+    final steps = <IntentResolver>[
+      ..._serializationPlugins,
+      for (final MapEntry(key: resolver, value: names) in byResolver.entries)
+        (data, options, next) async {
+          final previous = options.intentNames;
+          options.intentNames = names;
+          try {
+            await resolver(data, options, next);
+          } finally {
+            options.intentNames = previous;
+          }
+        },
+    ];
 
     Future<void> run(int i) async {
       if (i >= steps.length) return;
@@ -452,9 +558,13 @@ class Transaction {
   /// Resolves intents so the transaction can be serialized to JSON, without
   /// requiring gas/sender/object versions (unlike [build]). Intents named in
   /// [SerializeTransactionOptions.supportedIntents] are left for the recipient.
-  Future<void> prepareForSerialization([SerializeTransactionOptions? options]) {
+  Future<void> prepareForSerialization([
+    SerializeTransactionOptions? options,
+  ]) async {
     options ??= SerializeTransactionOptions();
-    return _resolveIntents(options, supportedIntents: options.supportedIntents);
+    final restricted = _restrictedFor(options);
+    await _resolveIntents(options, supportedIntents: options.supportedIntents);
+    assertNoRestrictedMoveCalls(_blockData.snapshot(), restricted);
   }
 
   /// Whether the transaction has no unresolved `$Intent` commands (other than
@@ -570,6 +680,10 @@ class Transaction {
 
   /// [toJsonAsync] resolves intents first; prefer it when the block may hold any.
   String toJson([SerializeTransactionOptions? options]) {
+    assertNoRestrictedMoveCalls(
+      _blockData.snapshot(),
+      _restrictedFor(options ?? SerializeTransactionOptions()),
+    );
     return jsonEncode(
       _blockData.snapshot().toJson(),
       toEncodable: _jsonEncodable,
@@ -644,25 +758,36 @@ class Transaction {
 
   /// Validates the transaction data and resolves all inputs so it can be built into bytes.
   Future<void> _prepare(BuildOptions options) async {
+    final restricted = _restrictedFor(options);
+    await _resolveIntents(options);
+    assertNoRestrictedMoveCalls(_blockData.snapshot(), restricted);
+
     if (!options.onlyTransactionKind && _blockData.sender == null) {
       throw ArgumentError('Missing transaction sender');
     }
-
-    await _resolveIntents(options);
 
     _normalizeRawArguments();
 
     if (_assumesAddressBalanceGas(options)) setGasPayment(const []);
 
-    if (_needsResolution(options)) {
-      await expectClient(options).resolveTransactionPlugin()(
-        _blockData,
-        options,
-        () async {},
-      );
+    Future<void> resolve() async {
+      if (_needsResolution(options)) {
+        await expectClient(options).resolveTransactionPlugin()(
+          _blockData,
+          options,
+          () async {},
+        );
+      }
     }
 
+    Future<void> run(int i) => i < _buildPlugins.length
+        ? _buildPlugins[i](_blockData, options, () => run(i + 1))
+        : resolve();
+    await run(0);
+
     _validate();
+    // resolution can add commands after the first check
+    assertNoRestrictedMoveCalls(_blockData.snapshot(), restricted);
   }
 
   bool _needsResolution(BuildOptions options) {
@@ -752,7 +877,9 @@ TransactionPlugin simulationResolvePlugin(
         (original.gasData.budget == null || original.gasData.payment == null);
 
     final request = Transaction()
-      .._blockData = TransactionBlockDataBuilder(data.snapshot());
+      .._blockData = TransactionBlockDataBuilder(data.snapshot())
+      // the build's own list, not the client's, applies to its simulation
+      .._buildRestricted = options.restrictedMoveCalls;
     request._blockData.sender ??= normalizeSuiAddress('0x0');
 
     final ResolvedSimulation result;

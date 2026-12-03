@@ -5,7 +5,9 @@
 
 A cross-platform Dart SDK for the [Sui](https://sui.io) blockchain. Pure
 Dart with no Flutter dependency, so it runs on mobile, web, desktop, and
-server alike.
+server alike. On the web, use `SuiGraphQLClient`: `SuiGrpcClient` needs a
+native HTTP/2 channel, so it cannot run in a browser or execute transactions
+there.
 
 **Features**
 
@@ -44,9 +46,11 @@ Two transports, both implementing the same `SuiCoreClient` contract:
 | Pagination | ✅ | ✅ |
 | Simulate / dry-run | ✅ | ✅ |
 | Execute (sign & submit) | ✅ | ❌ (not implemented) |
-| zkLogin signature verification | ✅ | ❌ (not implemented) |
+| Signature verification (`verifySignature`, `getAddressAliases`) | ✅ | ✅ |
 | Name service lookup and resolution | ✅ | ✅ |
-| Ledger queries (`listTransactions`, `listEvents`) | ✅ | ✅ |
+| Ledger queries (`listTransactions`, `listEvents`, `listCheckpoints`) | ✅ | ✅ |
+| Resumable ledger streams (`streamCheckpoints`, `streamTransactions`, `streamEvents`) | ✅ | ✅ |
+| Raw GraphQL subscriptions (`subscribe`) | ❌ | ✅ |
 | Protocol config | ✅ | ✅ |
 
 Use gRPC by default, and for anything that signs or executes. Use GraphQL when
@@ -238,6 +242,21 @@ final usdc = tx.add(coinWithBalance(
 Use `createBalance(...)` for a `Balance<T>` instead of a `Coin<T>`. Both require a
 sender and a client at build time.
 
+Pass `allowance` to spend from a `0x2::allowance::Allowance` instead of the
+sender's coins. It never falls back to the sender's funds. Give the funder to
+skip the object lookup, and the app for an app-bound allowance:
+
+```dart
+final coin = tx.add(coinWithBalance(
+    balance: 1000000,
+    type: '0x2::sui::SUI',
+    allowance: AllowanceReference(objectId: allowanceId, funder: funder),
+));
+
+// A raw withdrawal input: from the sender (default), the sponsor or an allowance
+final funds = tx.withdrawal(amount: 1000000, from: 'allowance', allowance: allowanceId, funder: funder);
+```
+
 #### Gas and sender
 
 The client sets the sender, gas price, budget, and payment automatically. Override
@@ -292,6 +311,29 @@ final sim = await client.simulateTransaction(
     include: const TransactionIncludeOptions(effects: true, events: true),
 );
 ```
+
+#### Executors
+
+`SerialTransactionExecutor` runs transactions one after another. It reuses the
+gas coin and the object versions from earlier effects, so a transaction whose
+inputs are all known builds without asking the node. Inputs the cache lacks
+are fetched with `getObjects`; only the rest goes to the node's resolver.
+`ParallelTransactionExecutor` runs transactions at once. Each gets its own gas
+coin from a pool that it splits off the signer's coins and refills; two
+transactions that use the same owned object run in order.
+
+```dart
+final executor = ParallelTransactionExecutor(client: client, signer: keypair);
+final results = await Future.wait([
+    for (final tx in transactions) executor.executeTransaction(tx),
+]);
+await executor.waitForLastTransaction();
+```
+
+Both take a `cache` (`AsyncCache`, default `InMemoryCache`). Call `resetCache`
+after a transaction outside the executor changes its objects.
+`CachingTransactionExecutor` and `ObjectCache.asPlugin` give the cache without
+the gas handling.
 
 ### GraphQL Queries
 
@@ -464,9 +506,12 @@ final older = await client.listTransactions(
 );
 ```
 
-Filter transactions by `sender` or by `function` (`package`, `package::module`, or
-`package::module::function`); paging a function filter requires the fully
-qualified form. Events filter by `sender`, `emitModule`, or `eventType`:
+Filter predicates are ANDed. Transactions take `sender` plus at most one of
+`affectedAddress`, `affectedObject` or `function` (`package`, `package::module`,
+or `package::module::function`). Events take `sender` plus at most one of
+`emitModule` (`package` or `package::module`) or `eventType` (`package`,
+`package::module`, or a type; a generic type without type arguments matches
+every instantiation):
 
 ```dart
 final events = await client.listEvents(
@@ -480,7 +525,38 @@ for (final event in events.data) {
 ```
 
 Both accept optional `startCheckpoint` (inclusive) and `endCheckpoint`
-(exclusive) bounds.
+(exclusive) bounds. `listCheckpoints` pages checkpoint summaries with the same
+options.
+
+#### Ledger Streams
+
+`streamCheckpoints`, `streamTransactions` and `streamEvents` read history in
+either order, follow new checkpoints live, and reconnect on their own. Every
+item carries a `resumeToken`; save it once the item is processed, and pass it
+back to continue right after that item:
+
+```dart
+await for (final frame in client.streamTransactions(
+    options: LedgerStreamOptions(startResumeToken: savedToken),
+    filter: const TransactionFilter(sender: '0xa2d8bb82df40770ac5bc8628d8070b041a13386fef17db27b32f3b0f316ae5a2'),
+)) {
+    if (frame is StreamItem<TransactionResponse>) {
+        handle(frame.item);
+        savedToken = frame.resumeToken;
+    }
+}
+```
+
+A stream without an `endCheckpoint` follows the chain; set `follow: false` for a
+finite read. Failures that persist past the retry budget, and bad options or
+tokens, are `SuiStreamError`s. Cancel the subscription to close the stream.
+
+`SuiGraphQLClient.subscribe` runs a raw GraphQL subscription over server-sent
+events at `subscriptionUrl` (the endpoint plus `/subscriptions` by default). On
+the web, it streams with `fetch` when the Dio uses its default browser adapter.
+The request goes through a copy of the Dio with the same options and
+interceptors. A Dio with another adapter buffers the whole response, so events
+arrive only when the server closes the stream.
 
 #### Name Service
 

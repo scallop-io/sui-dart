@@ -27,6 +27,7 @@ const SignatureScheme$json = {
     {'1': 'ZKLOGIN', '2': 5},
     {'1': 'PASSKEY', '2': 6},
     {'1': 'MLDSA65', '2': 7},
+    {'1': 'ZKLOGIN_V2', '2': 8},
   ],
 };
 
@@ -34,4 +35,4 @@ const SignatureScheme$json = {
 final $typed_data.Uint8List signatureSchemeDescriptor = $convert.base64Decode(
     'Cg9TaWduYXR1cmVTY2hlbWUSCwoHRUQyNTUxORAAEg0KCVNFQ1AyNTZLMRABEg0KCVNFQ1AyNT'
     'ZSMRACEgwKCE1VTFRJU0lHEAMSDAoIQkxTMTIzODEQBBILCgdaS0xPR0lOEAUSCwoHUEFTU0tF'
-    'WRAGEgsKB01MRFNBNjUQBw==');
+    'WRAGEgsKB01MRFNBNjUQBxIOCgpaS0xPR0lOX1YyEAg=');

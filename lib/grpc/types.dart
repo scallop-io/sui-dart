@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:sui_dart/builder/transaction_block_data.dart'
-    show TransactionData;
+    show LedgerTransactionData;
+import 'package:sui_dart/types/common.dart' show normalizeStructTagString;
+import 'package:sui_dart/utils/error.dart' show SuiClientError;
 
 class ObjectIncludeOptions {
   final bool content;
@@ -57,25 +59,40 @@ class Page<T> {
 
 enum QueryOrder { ascending, descending }
 
-/// Narrows [SuiCoreClient.listTransactions]. Set exactly one predicate.
+/// Narrows [SuiCoreClient.listTransactions]. Predicates are ANDed: [sender]
+/// combines with at most one of [affectedAddress], [affectedObject] and
+/// [function]. An empty filter matches every transaction.
 class TransactionFilter {
   final String? sender;
+
+  /// Sent or paid gas by this address, or changed objects it owned before or
+  /// owns after, or its address balance.
+  final String? affectedAddress;
+
+  final String? affectedObject;
 
   /// `package`, `package::module`, or `package::module::function`.
   final String? function;
 
-  const TransactionFilter({this.sender, this.function});
+  const TransactionFilter({
+    this.sender,
+    this.affectedAddress,
+    this.affectedObject,
+    this.function,
+  });
 }
 
-/// Narrows [SuiCoreClient.listEvents]. Set exactly one predicate.
+/// Narrows [SuiCoreClient.listEvents]. Predicates are ANDed: [sender]
+/// combines with at most one of [emitModule] and [eventType].
 class EventFilter {
   /// The sender of the emitting transaction.
   final String? sender;
 
-  /// `package::module`.
+  /// `package` or `package::module`.
   final String? emitModule;
 
-  /// `package::module` or a full type name.
+  /// `package`, `package::module` or a type name. A generic type without type
+  /// arguments matches every instantiation.
   final String? eventType;
 
   const EventFilter({this.sender, this.emitModule, this.eventType});
@@ -149,24 +166,22 @@ class ObjectError extends ObjectResult {
     this.objectId,
     this.cause,
   });
+
+  @override
+  String toString() => 'ObjectError($code): $error';
 }
 
 enum TransactionErrorReason { notFound }
 
 /// Thrown by `getTransaction` when the digest is unknown.
-class TransactionError implements Exception {
+class TransactionError extends SuiClientError {
   final TransactionErrorReason reason;
   final String digest;
-  final Object? cause;
 
-  const TransactionError(this.reason, this.digest, {this.cause});
-
-  String get message => switch (reason) {
-    TransactionErrorReason.notFound => 'Transaction $digest not found',
-  };
-
-  @override
-  String toString() => 'TransactionError: $message';
+  TransactionError(this.reason, this.digest, {super.cause})
+    : super(switch (reason) {
+        TransactionErrorReason.notFound => 'Transaction $digest not found',
+      });
 }
 
 class ObjectData {
@@ -257,12 +272,15 @@ class CoinMetadata {
 
 class TransactionResponse {
   final String digest;
+
+  /// `0x0` for system transactions.
+  final String sender;
   final List<String> signatures;
   final String? epoch;
   final ExecutionStatus status;
 
-  /// Sender, gas data, inputs and commands. Null for kinds with no commands.
-  final TransactionData? transaction;
+  /// Set when asked for.
+  final LedgerTransactionData? transaction;
   final TransactionEffects? effects;
   final List<Event>? events;
   final List<BalanceChange>? balanceChanges;
@@ -277,6 +295,8 @@ class TransactionResponse {
 
   const TransactionResponse({
     required this.digest,
+    this.sender =
+        '0x0000000000000000000000000000000000000000000000000000000000000000',
     this.signatures = const [],
     this.epoch,
     this.status = const ExecutionStatus(success: true),
@@ -294,10 +314,11 @@ class TransactionResponse {
 
   TransactionResponse copyWith({
     String? digest,
+    String? sender,
     List<String>? signatures,
     String? epoch,
     ExecutionStatus? status,
-    TransactionData? transaction,
+    LedgerTransactionData? transaction,
     TransactionEffects? effects,
     List<Event>? events,
     List<BalanceChange>? balanceChanges,
@@ -310,6 +331,7 @@ class TransactionResponse {
   }) {
     return TransactionResponse(
       digest: digest ?? this.digest,
+      sender: sender ?? this.sender,
       signatures: signatures ?? this.signatures,
       epoch: epoch ?? this.epoch,
       status: status ?? this.status,
@@ -362,6 +384,18 @@ class ExecutionStatus {
   final ExecutionError? error;
 
   const ExecutionStatus({required this.success, this.error});
+
+  /// A failure without a reported error reads as [transactionFailed].
+  const ExecutionStatus.of(bool success, ExecutionError? error)
+    : this(
+        success: success,
+        error: success ? null : error ?? transactionFailed,
+      );
+
+  static const transactionFailed = ExecutionError(
+    message: 'Transaction failed',
+    kind: 'Unknown',
+  );
 }
 
 class GasUsed {
@@ -436,9 +470,11 @@ class TypeArgumentErrorDetail extends ExecutionErrorDetail {
 class PackageUpgradeErrorDetail extends ExecutionErrorDetail {
   final String kind;
   final String packageId;
+  final String? digest;
   const PackageUpgradeErrorDetail({
     required this.kind,
     required this.packageId,
+    this.digest,
   });
 }
 
@@ -470,30 +506,40 @@ class CongestedObjectsDetail extends ExecutionErrorDetail {
 class MoveAbort {
   final String abortCode;
   final MoveAbortLocation? location;
-  final String? cleverError;
-  final String? cleverErrorRaw;
+  final CleverError? cleverError;
 
-  const MoveAbort({
-    required this.abortCode,
-    this.location,
-    this.cleverError,
-    this.cleverErrorRaw,
-  });
+  const MoveAbort({required this.abortCode, this.location, this.cleverError});
 }
 
 class MoveAbortLocation {
   final String package;
   final String module;
-  final int? function;
   final int? instruction;
   final String? functionName;
 
   const MoveAbortLocation({
     required this.package,
     required this.module,
-    this.function,
     this.instruction,
     this.functionName,
+  });
+}
+
+class CleverError {
+  final int? errorCode;
+  final int? lineNumber;
+  final String? constantName;
+  final String? constantType;
+
+  /// The rendered constant, or its base64 bytes when it can't be rendered.
+  final String? value;
+
+  const CleverError({
+    this.errorCode,
+    this.lineNumber,
+    this.constantName,
+    this.constantType,
+    this.value,
   });
 }
 
@@ -528,14 +574,16 @@ class ChangedObject {
 class UnchangedConsensusObject {
   final String? kind;
   final String objectId;
-  final String version;
+
+  /// Null for kinds without a version, such as `PerEpochConfig`.
+  final String? version;
   final String? digest;
   final String? objectType;
 
   const UnchangedConsensusObject({
     this.kind,
     required this.objectId,
-    required this.version,
+    this.version,
     this.digest,
     this.objectType,
   });
@@ -580,22 +628,80 @@ class BalanceChange {
 }
 
 class DynamicFieldEntry {
-  final DynamicFieldName name;
-  final String objectType;
-  final String objectId;
-  final String type;
+  /// `DynamicField` or `DynamicObject`.
+  final String kind;
 
-  /// Value BCS; null unless asked for, and for dynamic object fields.
-  final Uint8List? value;
+  /// ID of the `0x2::dynamic_field::Field` object.
+  final String fieldId;
+
+  /// Type of the `0x2::dynamic_field::Field` object.
+  final String type;
+  final DynamicFieldName name;
+
+  /// For a dynamic object field, the child object's type.
+  final String valueType;
+
+  /// Set when asked for. For a dynamic object field, the child object's type
+  /// and BCS content.
+  final DynamicFieldValue? value;
+
+  /// The child object of a dynamic object field.
+  final String? childId;
 
   const DynamicFieldEntry({
-    required this.name,
-    required this.objectType,
-    required this.objectId,
+    required this.kind,
+    required this.fieldId,
     required this.type,
+    required this.name,
+    required this.valueType,
     this.value,
+    this.childId,
+  });
+
+  @Deprecated('Use valueType')
+  String get objectType => valueType;
+
+  @Deprecated('Use childId or fieldId')
+  String get objectId => childId ?? fieldId;
+}
+
+class DynamicFieldValue {
+  final String type;
+  final Uint8List bcs;
+
+  const DynamicFieldValue({required this.type, required this.bcs});
+}
+
+/// A field read by `getDynamicField`. Its value is always set; for a dynamic
+/// object field it is the child's ID, typed `0x2::object::ID`.
+class DynamicField extends DynamicFieldEntry {
+  final String version;
+  final String digest;
+  final String? previousTransaction;
+
+  const DynamicField({
+    required super.kind,
+    required super.fieldId,
+    required super.type,
+    required super.name,
+    required super.valueType,
+    required DynamicFieldValue super.value,
+    super.childId,
+    required this.version,
+    required this.digest,
+    this.previousTransaction,
   });
 }
+
+String dynamicFieldType(
+  String kind,
+  String nameType,
+  String valueType,
+) => normalizeStructTagString(
+  kind == 'DynamicObject'
+      ? '0x2::dynamic_field::Field<0x2::dynamic_object_field::Wrapper<$nameType>,0x2::object::ID>'
+      : '0x2::dynamic_field::Field<$nameType,$valueType>',
+);
 
 class DynamicFieldName {
   final String? type;
@@ -714,7 +820,8 @@ class CommandResult {
 }
 
 class CommandOutput {
-  final Uint8List bcs;
+  /// Null when the node reports no value.
+  final Uint8List? bcs;
 
   const CommandOutput({required this.bcs});
 }

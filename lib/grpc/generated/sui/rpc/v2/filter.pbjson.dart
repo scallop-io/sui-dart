@@ -416,3 +416,203 @@ const PackageWriteFilter$json = {
 /// Descriptor for `PackageWriteFilter`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List packageWriteFilterDescriptor =
     $convert.base64Decode('ChJQYWNrYWdlV3JpdGVGaWx0ZXI=');
+
+@$core.Deprecated('Use objectFilterDescriptor instead')
+const ObjectFilter$json = {
+  '1': 'ObjectFilter',
+  '2': [
+    {
+      '1': 'terms',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.sui.rpc.v2.ObjectTerm',
+      '10': 'terms'
+    },
+  ],
+};
+
+/// Descriptor for `ObjectFilter`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List objectFilterDescriptor = $convert.base64Decode(
+    'CgxPYmplY3RGaWx0ZXISLAoFdGVybXMYASADKAsyFi5zdWkucnBjLnYyLk9iamVjdFRlcm1SBX'
+    'Rlcm1z');
+
+@$core.Deprecated('Use objectTermDescriptor instead')
+const ObjectTerm$json = {
+  '1': 'ObjectTerm',
+  '2': [
+    {
+      '1': 'literals',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.sui.rpc.v2.ObjectLiteral',
+      '10': 'literals'
+    },
+  ],
+};
+
+/// Descriptor for `ObjectTerm`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List objectTermDescriptor = $convert.base64Decode(
+    'CgpPYmplY3RUZXJtEjUKCGxpdGVyYWxzGAEgAygLMhkuc3VpLnJwYy52Mi5PYmplY3RMaXRlcm'
+    'FsUghsaXRlcmFscw==');
+
+@$core.Deprecated('Use objectLiteralDescriptor instead')
+const ObjectLiteral$json = {
+  '1': 'ObjectLiteral',
+  '2': [
+    {'1': 'negated', '3': 1, '4': 1, '5': 8, '10': 'negated'},
+    {
+      '1': 'object_type',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ObjectTypeFilter',
+      '9': 0,
+      '10': 'objectType'
+    },
+  ],
+  '8': [
+    {'1': 'predicate'},
+  ],
+};
+
+/// Descriptor for `ObjectLiteral`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List objectLiteralDescriptor = $convert.base64Decode(
+    'Cg1PYmplY3RMaXRlcmFsEhgKB25lZ2F0ZWQYASABKAhSB25lZ2F0ZWQSPwoLb2JqZWN0X3R5cG'
+    'UYAiABKAsyHC5zdWkucnBjLnYyLk9iamVjdFR5cGVGaWx0ZXJIAFIKb2JqZWN0VHlwZUILCglw'
+    'cmVkaWNhdGU=');
+
+@$core.Deprecated('Use objectTypeFilterDescriptor instead')
+const ObjectTypeFilter$json = {
+  '1': 'ObjectTypeFilter',
+  '2': [
+    {
+      '1': 'object_type',
+      '3': 1,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'objectType',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_object_type'},
+  ],
+};
+
+/// Descriptor for `ObjectTypeFilter`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List objectTypeFilterDescriptor = $convert.base64Decode(
+    'ChBPYmplY3RUeXBlRmlsdGVyEiQKC29iamVjdF90eXBlGAEgASgJSABSCm9iamVjdFR5cGWIAQ'
+    'FCDgoMX29iamVjdF90eXBl');
+
+@$core.Deprecated('Use dynamicFieldFilterDescriptor instead')
+const DynamicFieldFilter$json = {
+  '1': 'DynamicFieldFilter',
+  '2': [
+    {
+      '1': 'terms',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.sui.rpc.v2.DynamicFieldTerm',
+      '10': 'terms'
+    },
+  ],
+};
+
+/// Descriptor for `DynamicFieldFilter`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List dynamicFieldFilterDescriptor = $convert.base64Decode(
+    'ChJEeW5hbWljRmllbGRGaWx0ZXISMgoFdGVybXMYASADKAsyHC5zdWkucnBjLnYyLkR5bmFtaW'
+    'NGaWVsZFRlcm1SBXRlcm1z');
+
+@$core.Deprecated('Use dynamicFieldTermDescriptor instead')
+const DynamicFieldTerm$json = {
+  '1': 'DynamicFieldTerm',
+  '2': [
+    {
+      '1': 'literals',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.sui.rpc.v2.DynamicFieldLiteral',
+      '10': 'literals'
+    },
+  ],
+};
+
+/// Descriptor for `DynamicFieldTerm`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List dynamicFieldTermDescriptor = $convert.base64Decode(
+    'ChBEeW5hbWljRmllbGRUZXJtEjsKCGxpdGVyYWxzGAEgAygLMh8uc3VpLnJwYy52Mi5EeW5hbW'
+    'ljRmllbGRMaXRlcmFsUghsaXRlcmFscw==');
+
+@$core.Deprecated('Use dynamicFieldLiteralDescriptor instead')
+const DynamicFieldLiteral$json = {
+  '1': 'DynamicFieldLiteral',
+  '2': [
+    {'1': 'negated', '3': 1, '4': 1, '5': 8, '10': 'negated'},
+    {
+      '1': 'name_type',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.DynamicFieldNameTypeFilter',
+      '9': 0,
+      '10': 'nameType'
+    },
+    {
+      '1': 'dynamic_object_field',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.DynamicObjectFieldFilter',
+      '9': 0,
+      '10': 'dynamicObjectField'
+    },
+  ],
+  '8': [
+    {'1': 'predicate'},
+  ],
+};
+
+/// Descriptor for `DynamicFieldLiteral`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List dynamicFieldLiteralDescriptor = $convert.base64Decode(
+    'ChNEeW5hbWljRmllbGRMaXRlcmFsEhgKB25lZ2F0ZWQYASABKAhSB25lZ2F0ZWQSRQoJbmFtZV'
+    '90eXBlGAIgASgLMiYuc3VpLnJwYy52Mi5EeW5hbWljRmllbGROYW1lVHlwZUZpbHRlckgAUghu'
+    'YW1lVHlwZRJYChRkeW5hbWljX29iamVjdF9maWVsZBgDIAEoCzIkLnN1aS5ycGMudjIuRHluYW'
+    '1pY09iamVjdEZpZWxkRmlsdGVySABSEmR5bmFtaWNPYmplY3RGaWVsZEILCglwcmVkaWNhdGU=');
+
+@$core.Deprecated('Use dynamicFieldNameTypeFilterDescriptor instead')
+const DynamicFieldNameTypeFilter$json = {
+  '1': 'DynamicFieldNameTypeFilter',
+  '2': [
+    {
+      '1': 'name_type',
+      '3': 1,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'nameType',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_name_type'},
+  ],
+};
+
+/// Descriptor for `DynamicFieldNameTypeFilter`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List dynamicFieldNameTypeFilterDescriptor =
+    $convert.base64Decode(
+        'ChpEeW5hbWljRmllbGROYW1lVHlwZUZpbHRlchIgCgluYW1lX3R5cGUYASABKAlIAFIIbmFtZV'
+        'R5cGWIAQFCDAoKX25hbWVfdHlwZQ==');
+
+@$core.Deprecated('Use dynamicObjectFieldFilterDescriptor instead')
+const DynamicObjectFieldFilter$json = {
+  '1': 'DynamicObjectFieldFilter',
+};
+
+/// Descriptor for `DynamicObjectFieldFilter`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List dynamicObjectFieldFilterDescriptor =
+    $convert.base64Decode('ChhEeW5hbWljT2JqZWN0RmllbGRGaWx0ZXI=');

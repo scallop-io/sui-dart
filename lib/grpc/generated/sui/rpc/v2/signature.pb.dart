@@ -21,7 +21,14 @@ import 'signature_scheme.pbenum.dart' as $2;
 
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
 
-enum UserSignature_Signature { simple, multisig, zklogin, passkey, notSet }
+enum UserSignature_Signature {
+  simple,
+  multisig,
+  zklogin,
+  passkey,
+  zkloginV2,
+  notSet
+}
 
 /// A signature from a user.
 class UserSignature extends $pb.GeneratedMessage {
@@ -32,6 +39,7 @@ class UserSignature extends $pb.GeneratedMessage {
     MultisigAggregatedSignature? multisig,
     ZkLoginAuthenticator? zklogin,
     PasskeyAuthenticator? passkey,
+    ZkLoginAuthenticatorV2? zkloginV2,
   }) {
     final result = create();
     if (bcs != null) result.bcs = bcs;
@@ -40,6 +48,7 @@ class UserSignature extends $pb.GeneratedMessage {
     if (multisig != null) result.multisig = multisig;
     if (zklogin != null) result.zklogin = zklogin;
     if (passkey != null) result.passkey = passkey;
+    if (zkloginV2 != null) result.zkloginV2 = zkloginV2;
     return result;
   }
 
@@ -58,13 +67,14 @@ class UserSignature extends $pb.GeneratedMessage {
     4: UserSignature_Signature.multisig,
     5: UserSignature_Signature.zklogin,
     6: UserSignature_Signature.passkey,
+    7: UserSignature_Signature.zkloginV2,
     0: UserSignature_Signature.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'UserSignature',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
       createEmptyInstance: create)
-    ..oo(0, [3, 4, 5, 6])
+    ..oo(0, [3, 4, 5, 6, 7])
     ..aOM<$0.Bcs>(1, _omitFieldNames ? '' : 'bcs', subBuilder: $0.Bcs.create)
     ..aE<$2.SignatureScheme>(2, _omitFieldNames ? '' : 'scheme',
         enumValues: $2.SignatureScheme.values)
@@ -76,6 +86,8 @@ class UserSignature extends $pb.GeneratedMessage {
         subBuilder: ZkLoginAuthenticator.create)
     ..aOM<PasskeyAuthenticator>(6, _omitFieldNames ? '' : 'passkey',
         subBuilder: PasskeyAuthenticator.create)
+    ..aOM<ZkLoginAuthenticatorV2>(7, _omitFieldNames ? '' : 'zkloginV2',
+        subBuilder: ZkLoginAuthenticatorV2.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -101,12 +113,14 @@ class UserSignature extends $pb.GeneratedMessage {
   @$pb.TagNumber(4)
   @$pb.TagNumber(5)
   @$pb.TagNumber(6)
+  @$pb.TagNumber(7)
   UserSignature_Signature whichSignature() =>
       _UserSignature_SignatureByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(3)
   @$pb.TagNumber(4)
   @$pb.TagNumber(5)
   @$pb.TagNumber(6)
+  @$pb.TagNumber(7)
   void clearSignature() => $_clearField($_whichOneof(0));
 
   /// This signature serialized as as BCS.
@@ -181,6 +195,18 @@ class UserSignature extends $pb.GeneratedMessage {
   void clearPasskey() => $_clearField(6);
   @$pb.TagNumber(6)
   PasskeyAuthenticator ensurePasskey() => $_ensure(5);
+
+  /// The zkLogin V2 authenticator if scheme is `ZKLOGIN_V2`.
+  @$pb.TagNumber(7)
+  ZkLoginAuthenticatorV2 get zkloginV2 => $_getN(6);
+  @$pb.TagNumber(7)
+  set zkloginV2(ZkLoginAuthenticatorV2 value) => $_setField(7, value);
+  @$pb.TagNumber(7)
+  $core.bool hasZkloginV2() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearZkloginV2() => $_clearField(7);
+  @$pb.TagNumber(7)
+  ZkLoginAuthenticatorV2 ensureZkloginV2() => $_ensure(6);
 }
 
 /// Either an ed25519, secp256k1, secp256r1 or mldsa65 signature
@@ -412,7 +438,7 @@ class MultisigMemberPublicKey extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearPublicKey() => $_clearField(2);
 
-  /// A zklogin public identifier if scheme is zklogin.
+  /// A zkLogin public identifier for `ZKLOGIN` or `ZKLOGIN_V2`.
   @$pb.TagNumber(3)
   ZkLoginPublicIdentifier get zklogin => $_getN(2);
   @$pb.TagNumber(3)
@@ -670,12 +696,14 @@ class MultisigMemberSignature extends $pb.GeneratedMessage {
     $core.List<$core.int>? signature,
     ZkLoginAuthenticator? zklogin,
     PasskeyAuthenticator? passkey,
+    ZkLoginAuthenticatorV2? zkloginV2,
   }) {
     final result = create();
     if (scheme != null) result.scheme = scheme;
     if (signature != null) result.signature = signature;
     if (zklogin != null) result.zklogin = zklogin;
     if (passkey != null) result.passkey = passkey;
+    if (zkloginV2 != null) result.zkloginV2 = zkloginV2;
     return result;
   }
 
@@ -700,6 +728,8 @@ class MultisigMemberSignature extends $pb.GeneratedMessage {
         subBuilder: ZkLoginAuthenticator.create)
     ..aOM<PasskeyAuthenticator>(4, _omitFieldNames ? '' : 'passkey',
         subBuilder: PasskeyAuthenticator.create)
+    ..aOM<ZkLoginAuthenticatorV2>(5, _omitFieldNames ? '' : 'zkloginV2',
+        subBuilder: ZkLoginAuthenticatorV2.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -765,6 +795,18 @@ class MultisigMemberSignature extends $pb.GeneratedMessage {
   void clearPasskey() => $_clearField(4);
   @$pb.TagNumber(4)
   PasskeyAuthenticator ensurePasskey() => $_ensure(3);
+
+  /// The zkLogin V2 authenticator if scheme is `ZKLOGIN_V2`.
+  @$pb.TagNumber(5)
+  ZkLoginAuthenticatorV2 get zkloginV2 => $_getN(4);
+  @$pb.TagNumber(5)
+  set zkloginV2(ZkLoginAuthenticatorV2 value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasZkloginV2() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearZkloginV2() => $_clearField(5);
+  @$pb.TagNumber(5)
+  ZkLoginAuthenticatorV2 ensureZkloginV2() => $_ensure(4);
 }
 
 /// A zklogin authenticator.
@@ -889,6 +931,129 @@ class ZkLoginAuthenticator extends $pb.GeneratedMessage {
   $1.JwkId ensureJwkId() => $_ensure(4);
 }
 
+/// A zkLogin V2 authenticator.
+class ZkLoginAuthenticatorV2 extends $pb.GeneratedMessage {
+  factory ZkLoginAuthenticatorV2({
+    ZkLoginInputsV2? inputs,
+    $fixnum.Int64? maxEpoch,
+    SimpleSignature? signature,
+    ZkLoginPublicIdentifier? publicIdentifier,
+    $1.JwkId? jwkId,
+  }) {
+    final result = create();
+    if (inputs != null) result.inputs = inputs;
+    if (maxEpoch != null) result.maxEpoch = maxEpoch;
+    if (signature != null) result.signature = signature;
+    if (publicIdentifier != null) result.publicIdentifier = publicIdentifier;
+    if (jwkId != null) result.jwkId = jwkId;
+    return result;
+  }
+
+  ZkLoginAuthenticatorV2._();
+
+  factory ZkLoginAuthenticatorV2.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ZkLoginAuthenticatorV2.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ZkLoginAuthenticatorV2',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..aOM<ZkLoginInputsV2>(1, _omitFieldNames ? '' : 'inputs',
+        subBuilder: ZkLoginInputsV2.create)
+    ..a<$fixnum.Int64>(
+        2, _omitFieldNames ? '' : 'maxEpoch', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aOM<SimpleSignature>(3, _omitFieldNames ? '' : 'signature',
+        subBuilder: SimpleSignature.create)
+    ..aOM<ZkLoginPublicIdentifier>(4, _omitFieldNames ? '' : 'publicIdentifier',
+        subBuilder: ZkLoginPublicIdentifier.create)
+    ..aOM<$1.JwkId>(5, _omitFieldNames ? '' : 'jwkId',
+        subBuilder: $1.JwkId.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ZkLoginAuthenticatorV2 clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ZkLoginAuthenticatorV2 copyWith(
+          void Function(ZkLoginAuthenticatorV2) updates) =>
+      super.copyWith((message) => updates(message as ZkLoginAuthenticatorV2))
+          as ZkLoginAuthenticatorV2;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ZkLoginAuthenticatorV2 create() => ZkLoginAuthenticatorV2._();
+  @$core.override
+  ZkLoginAuthenticatorV2 createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ZkLoginAuthenticatorV2 getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ZkLoginAuthenticatorV2>(create);
+  static ZkLoginAuthenticatorV2? _defaultInstance;
+
+  /// Proof and inputs required for verification.
+  @$pb.TagNumber(1)
+  ZkLoginInputsV2 get inputs => $_getN(0);
+  @$pb.TagNumber(1)
+  set inputs(ZkLoginInputsV2 value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasInputs() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearInputs() => $_clearField(1);
+  @$pb.TagNumber(1)
+  ZkLoginInputsV2 ensureInputs() => $_ensure(0);
+
+  /// Maximum epoch for which the proof is valid.
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get maxEpoch => $_getI64(1);
+  @$pb.TagNumber(2)
+  set maxEpoch($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMaxEpoch() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMaxEpoch() => $_clearField(2);
+
+  /// User signature with the public key attested to by the proof.
+  @$pb.TagNumber(3)
+  SimpleSignature get signature => $_getN(2);
+  @$pb.TagNumber(3)
+  set signature(SimpleSignature value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSignature() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSignature() => $_clearField(3);
+  @$pb.TagNumber(3)
+  SimpleSignature ensureSignature() => $_ensure(2);
+
+  /// The authenticator's public identifier.
+  @$pb.TagNumber(4)
+  ZkLoginPublicIdentifier get publicIdentifier => $_getN(3);
+  @$pb.TagNumber(4)
+  set publicIdentifier(ZkLoginPublicIdentifier value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPublicIdentifier() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPublicIdentifier() => $_clearField(4);
+  @$pb.TagNumber(4)
+  ZkLoginPublicIdentifier ensurePublicIdentifier() => $_ensure(3);
+
+  /// The ID of the JWK used to authorize this authenticator.
+  @$pb.TagNumber(5)
+  $1.JwkId get jwkId => $_getN(4);
+  @$pb.TagNumber(5)
+  set jwkId($1.JwkId value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasJwkId() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearJwkId() => $_clearField(5);
+  @$pb.TagNumber(5)
+  $1.JwkId ensureJwkId() => $_ensure(4);
+}
+
 /// A zklogin groth16 proof and the required inputs to perform proof verification.
 class ZkLoginInputs extends $pb.GeneratedMessage {
   factory ZkLoginInputs({
@@ -981,6 +1146,103 @@ class ZkLoginInputs extends $pb.GeneratedMessage {
   $core.String get addressSeed => $_getSZ(3);
   @$pb.TagNumber(4)
   set addressSeed($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAddressSeed() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAddressSeed() => $_clearField(4);
+}
+
+/// Proof and inputs for the zkLogin V2 circuit.
+class ZkLoginInputsV2 extends $pb.GeneratedMessage {
+  factory ZkLoginInputsV2({
+    ZkLoginProof? proofPoints,
+    $core.String? extIss,
+    $core.String? headerBase64,
+    $core.List<$core.int>? addressSeed,
+  }) {
+    final result = create();
+    if (proofPoints != null) result.proofPoints = proofPoints;
+    if (extIss != null) result.extIss = extIss;
+    if (headerBase64 != null) result.headerBase64 = headerBase64;
+    if (addressSeed != null) result.addressSeed = addressSeed;
+    return result;
+  }
+
+  ZkLoginInputsV2._();
+
+  factory ZkLoginInputsV2.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ZkLoginInputsV2.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ZkLoginInputsV2',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..aOM<ZkLoginProof>(1, _omitFieldNames ? '' : 'proofPoints',
+        subBuilder: ZkLoginProof.create)
+    ..aOS(2, _omitFieldNames ? '' : 'extIss')
+    ..aOS(3, _omitFieldNames ? '' : 'headerBase64')
+    ..a<$core.List<$core.int>>(
+        4, _omitFieldNames ? '' : 'addressSeed', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ZkLoginInputsV2 clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ZkLoginInputsV2 copyWith(void Function(ZkLoginInputsV2) updates) =>
+      super.copyWith((message) => updates(message as ZkLoginInputsV2))
+          as ZkLoginInputsV2;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ZkLoginInputsV2 create() => ZkLoginInputsV2._();
+  @$core.override
+  ZkLoginInputsV2 createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ZkLoginInputsV2 getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ZkLoginInputsV2>(create);
+  static ZkLoginInputsV2? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  ZkLoginProof get proofPoints => $_getN(0);
+  @$pb.TagNumber(1)
+  set proofPoints(ZkLoginProof value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasProofPoints() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearProofPoints() => $_clearField(1);
+  @$pb.TagNumber(1)
+  ZkLoginProof ensureProofPoints() => $_ensure(0);
+
+  /// The decoded extended issuer claim.
+  @$pb.TagNumber(2)
+  $core.String get extIss => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set extIss($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasExtIss() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearExtIss() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get headerBase64 => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set headerBase64($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHeaderBase64() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHeaderBase64() => $_clearField(3);
+
+  /// The full 32-byte address seed.
+  @$pb.TagNumber(4)
+  $core.List<$core.int> get addressSeed => $_getN(3);
+  @$pb.TagNumber(4)
+  set addressSeed($core.List<$core.int> value) => $_setBytes(3, value);
   @$pb.TagNumber(4)
   $core.bool hasAddressSeed() => $_has(3);
   @$pb.TagNumber(4)

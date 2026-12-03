@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:bcs_dart/bcs.dart';
 import 'package:sui_dart/bcs/sui_bcs.dart';
+import 'package:sui_dart/bcs/type_tag_serializer.dart';
 import 'package:sui_dart/builder/hash.dart';
 import 'package:sui_dart/builder/v1.dart';
 import 'package:sui_dart/types/common.dart';
@@ -9,7 +10,7 @@ import 'package:sui_dart/types/objects.dart';
 import 'package:sui_dart/types/sui_bcs.dart';
 
 class TransactionExpiration {
-  final int? epoch;
+  final BigInt? epoch;
   final Map<String, dynamic>? validDuring;
 
   /// `ValidDuring` keys plus optional `allowedProposers`: `{epoch, proposers}`.
@@ -18,10 +19,12 @@ class TransactionExpiration {
   TransactionExpiration({this.epoch, this.validDuring, this.validity});
 
   Map<String, dynamic> toJson() {
-    if (validity != null) return {"Validity": validity};
-    if (validDuring != null) return {"ValidDuring": validDuring};
-    if (epoch == null) return {"None": true};
-    return {"Epoch": epoch};
+    if (validity != null) return {r"$kind": "Validity", "Validity": validity};
+    if (validDuring != null) {
+      return {r"$kind": "ValidDuring", "ValidDuring": validDuring};
+    }
+    if (epoch == null) return {r"$kind": "None", "None": true};
+    return {r"$kind": "Epoch", "Epoch": epoch.toString()};
   }
 
   /// Unknown kinds throw: read as `None`, they would sign fewer restrictions.
@@ -40,11 +43,12 @@ class TransactionExpiration {
       );
     }
     if (json["Epoch"] != null) {
-      return TransactionExpiration(epoch: int.parse(json["Epoch"].toString()));
+      return TransactionExpiration(epoch: _jsonU64(json["Epoch"]));
     }
     throw ArgumentError(
-      'Unknown transaction expiration: '
-      '${json.keys.where((key) => key != '\$kind').join(', ')}',
+      'Unsupported enum variant '
+      '"${json[r'$kind'] ?? json.keys.firstOrNull}". Expected one of: '
+      '"None", "Epoch", "ValidDuring", "Validity".',
     );
   }
 }
@@ -68,8 +72,8 @@ class GasConfig {
 
   factory GasConfig.fromJson(Map<String, dynamic> json) {
     return GasConfig(
-      budget: _jsonU64(json["budget"], 'budget'),
-      price: _jsonU64(json["price"], 'price'),
+      budget: _jsonU64(json["budget"]),
+      price: _jsonU64(json["price"]),
       payment: json["payment"]
           ?.map<SuiObjectRef>((e) => SuiObjectRef.fromJson(e))
           .toList(),
@@ -124,11 +128,11 @@ String prepareSuiAddress(String address) {
   return normalizeSuiAddress(address).substring(2);
 }
 
-BigInt? _jsonU64(dynamic value, String field) {
+BigInt? _jsonU64(dynamic value) {
   if (value == null) return null;
   final parsed = BigInt.tryParse('$value');
   if (parsed == null || parsed.isNegative || parsed.bitLength > 64) {
-    throw ArgumentError('Invalid u64 for gas $field: $value');
+    throw ArgumentError('Invalid u64');
   }
   return parsed;
 }
@@ -138,7 +142,8 @@ const _kinds = {
   'MoveCall', 'TransferObjects', 'SplitCoins', 'MergeCoins', 'Publish',
   'MakeMoveVec', 'Upgrade', r'$Intent', //
   'Pure', 'Object', 'UnresolvedPure', 'UnresolvedObject', 'FundsWithdrawal',
-  'ImmOrOwnedObject', 'SharedObject', 'Receiving',
+  'ImmOrOwnedObject', 'SharedObject', 'Receiving', //
+  'Sender', 'Sponsor', 'SenderAllowance',
 };
 
 /// Adds the `$kind` other SDKs' JSON lacks; makes lazy iterables lists.
@@ -160,26 +165,123 @@ dynamic _tagKinds(dynamic value) {
   return value;
 }
 
-/// Null for kinds with no commands (epoch change, consensus prologue, ...).
-TransactionData? tryParseTransactionData(Uint8List bcs) {
-  try {
-    final data = SuiBcs.TransactionData.parse(bcs)["V1"];
-    final kind = data?["kind"];
-    final programmable =
-        kind?["ProgrammableTransaction"] ??
-        kind?["ProgrammableSystemTransaction"];
-    if (programmable == null) return null;
-    return TransactionBlockDataBuilder.restore({
-      "version": 2,
-      "sender": data["sender"],
-      "expiration": data["expiration"],
-      "gasData": data["gasData"],
-      "inputs": programmable["inputs"],
-      "commands": programmable["commands"],
-    }).snapshot();
-  } catch (_) {
-    return null;
-  }
+const unknownTransactionKind = <String, dynamic>{
+  r'$kind': 'Unknown',
+  'Unknown': true,
+};
+
+/// Transaction data read from the ledger. [kind] is `{'$kind': name, name:
+/// payload}`, or [unknownTransactionKind] for a kind this SDK cannot map.
+/// [inputs] and [commands] are empty for non-programmable kinds.
+class LedgerTransactionData extends TransactionData {
+  final Map<String, dynamic> kind;
+
+  @override
+  Map<String, dynamic> toJson() => {...super.toJson(), "kind": kind};
+
+  LedgerTransactionData({
+    required super.gasData,
+    required super.inputs,
+    required super.commands,
+    required this.kind,
+    super.sender,
+    super.expiration,
+  });
+}
+
+/// Decodes BCS `TransactionData` of any kind. Throws on a kind or variant this
+/// SDK does not know.
+LedgerTransactionData parseTransactionBcs(Uint8List bytes) {
+  final data = SuiBcs.TransactionData.parse(bytes)["V1"];
+  final Map kind = data["kind"];
+  final name = kind[r'$kind'] as String;
+  final programmable =
+      kind["ProgrammableTransaction"] ?? kind["ProgrammableSystemTransaction"];
+  final restored = TransactionBlockDataBuilder.restore({
+    "version": 2,
+    "sender": data["sender"],
+    "expiration": data["expiration"],
+    "gasData": data["gasData"],
+    "inputs": programmable?["inputs"] ?? [],
+    "commands": programmable?["commands"] ?? [],
+  }).snapshot();
+
+  final body = switch (name) {
+    "ProgrammableTransaction" || "ProgrammableSystemTransaction" => {
+      "inputs": restored.inputs,
+      "commands": restored.commands,
+    },
+    "EndOfEpochTransaction" => [
+      for (final Map entry in kind[name])
+        entry[r'$kind'] == 'BridgeStateCreate'
+            ? {
+                r'$kind': 'BridgeStateCreate',
+                // the chain identifier the RPC APIs report
+                'BridgeStateCreate': {
+                  'chainId': toHEX(
+                    fromB58(entry['BridgeStateCreate']).sublist(0, 4),
+                  ),
+                },
+              }
+            : entry,
+    ],
+    "Genesis" => {
+      "objects": [
+        for (final Map object in kind[name]["objects"])
+          _genesisObject(object["RawObject"]),
+      ],
+    },
+    _ => kind[name],
+  };
+
+  return LedgerTransactionData(
+    sender: restored.sender,
+    gasData: restored.gasData,
+    expiration: restored.expiration,
+    inputs: restored.inputs,
+    commands: restored.commands,
+    kind: {r'$kind': name, name: body},
+  );
+}
+
+@Deprecated('Use parseTransactionBcs')
+LedgerTransactionData parseTransactionDataBcs(Uint8List bytes) =>
+    parseTransactionBcs(bytes);
+
+Map<String, dynamic> _genesisObject(Map raw) {
+  final Map data = raw["data"];
+  final Map owner = raw["owner"];
+  final package = data["Package"];
+  final move = data["Move"];
+  return {
+    "objectId": package != null
+        ? package["id"]
+        // a Move object's contents start with its UID
+        : normalizeSuiAddress(
+            toHEX(
+              Uint8List.fromList(
+                (move["contents"] as List).sublist(0, 32).cast<int>(),
+              ),
+            ),
+          ),
+    "version": '${(package ?? move)["version"]}',
+    "owner": owner[r'$kind'] == 'Party' ? {r'$kind': 'Unknown'} : owner,
+    "type": package != null ? 'package' : _moveObjectType(move["type"]),
+  };
+}
+
+String _moveObjectType(Map type) {
+  String balanceField(String coinType) =>
+      '0x2::dynamic_field::Field<0x2::accumulator::Key<0x2::balance::Balance<$coinType>>, 0x2::accumulator::U128>';
+  return normalizeStructTagString(switch (type[r'$kind']) {
+    'Other' => TypeTagSerializer.tagToString({'struct': type['Other']}),
+    'GasCoin' => '0x2::coin::Coin<0x2::sui::SUI>',
+    'StakedSui' => '0x3::staking_pool::StakedSui',
+    'Coin' => '0x2::coin::Coin<${type['Coin']}>',
+    'SuiBalanceAccumulatorField' => balanceField('0x2::sui::SUI'),
+    'BalanceAccumulatorField' => balanceField(type['BalanceAccumulatorField']),
+    final kind => throw ArgumentError('Unknown MoveObjectType $kind'),
+  });
 }
 
 dynamic _deepClone(dynamic value) {
@@ -235,14 +337,121 @@ class TransactionBlockDataBuilder {
   }
 
   static TransactionBlockDataBuilder restore(Map<String, dynamic> data) {
-    final transactionData = TransactionBlockDataBuilder(
-      TransactionData.fromJson(
-        _tagKinds(data["version"] == 2 ? data : transactionDataFromV1(data)),
-      ),
+    final tagged = _tagKinds(
+      data["version"] == 2 ? data : transactionDataFromV1(data),
     );
-
-    return transactionData;
+    _validate(tagged);
+    _normalizeIds(tagged);
+    return TransactionBlockDataBuilder(TransactionData.fromJson(tagged));
   }
+
+  /// Object ids and addresses in full form, so `0xab` and its padded form
+  /// name one object.
+  static void _normalizeIds(Map<String, dynamic> data) {
+    void fix(dynamic map, String key) {
+      if (map is Map && map[key] is String) {
+        map[key] = normalizeSuiAddress(map[key]);
+      }
+    }
+
+    for (final input in data["inputs"] as List? ?? const []) {
+      fix(input['UnresolvedObject'], 'objectId');
+      if (input['Object'] case final Map object) {
+        for (final ref in object.values) {
+          fix(ref, 'objectId');
+        }
+      }
+      final allowance =
+          input['FundsWithdrawal']?['withdrawFrom']?['SenderAllowance'];
+      fix(allowance, 'funder');
+      fix(allowance, 'allowance');
+    }
+    for (final ref in data["gasData"]?["payment"] as List? ?? const []) {
+      fix(ref, 'objectId');
+    }
+  }
+
+  static void _validate(Map<String, dynamic> data) {
+    String variant(dynamic value, List<String> known) {
+      final kind = value is Map
+          ? value[r'$kind'] ?? (value.length == 1 ? value.keys.first : null)
+          : null;
+      if (!known.contains(kind)) {
+        throw ArgumentError(
+          'Unsupported enum variant "$kind". Expected one of: '
+          '${known.map((k) => '"$k"').join(', ')}.',
+        );
+      }
+      return kind as String;
+    }
+
+    for (final input in data["inputs"] as List? ?? const []) {
+      final kind = variant(input, _inputKinds);
+      if (kind == 'FundsWithdrawal') {
+        variant(input[kind]['withdrawFrom'], const [
+          'Sender',
+          'Sponsor',
+          'SenderAllowance',
+        ]);
+      }
+      if (kind != 'Object') continue;
+      final object = input['Object'];
+      if (variant(object, _objectKinds) != 'SharedObject') continue;
+      final shared = object['SharedObject'] as Map;
+      final mutability = shared['mutability'];
+      if (shared['mutable'] is! bool ||
+          (mutability != null && mutability != 'NonExclusiveWrite')) {
+        throw ArgumentError('Invalid SharedObject input: $shared');
+      }
+    }
+
+    void argument(dynamic value) {
+      if (value is List) {
+        value.forEach(argument);
+      } else {
+        variant(value, _argumentKinds);
+      }
+    }
+
+    for (final command in data["commands"] as List? ?? const []) {
+      final kind = variant(command, _commandKinds);
+      if (kind == r'$Intent') continue;
+      final body = command[kind] as Map;
+      for (final key in const [
+        'arguments',
+        'objects',
+        'address',
+        'coin',
+        'amounts',
+        'destination',
+        'sources',
+        'elements',
+        'ticket',
+      ]) {
+        if (body[key] != null) argument(body[key]);
+      }
+    }
+  }
+
+  static const _inputKinds = [
+    'Object',
+    'Pure',
+    'UnresolvedPure',
+    'UnresolvedObject',
+    'FundsWithdrawal',
+  ];
+  static const _objectKinds = ['ImmOrOwnedObject', 'SharedObject', 'Receiving'];
+  static const _argumentKinds = ['GasCoin', 'Input', 'Result', 'NestedResult'];
+  static const _commandKinds = [
+    'MoveCall',
+    'TransferObjects',
+    'SplitCoins',
+    'MergeCoins',
+    'Publish',
+    'MakeMoveVec',
+    'Upgrade',
+    r'$Intent',
+  ];
 
   /// Generate transaction digest.
   static String getDigestFromBytes(Uint8List bytes) {
@@ -483,10 +692,7 @@ class TransactionBlockDataBuilder {
     final resolvedInputs = resolved.inputs ?? const [];
     for (var i = 0; i < inputs.length; i++) {
       final input = inputs[i];
-      if (input['UnresolvedPure'] != null) {
-        if (resolvedInputs[i]['Pure'] == null) _mismatch(i, resolvedInputs[i]);
-        inputs[i] = resolvedInputs[i];
-      } else if (input['UnresolvedObject'] != null) {
+      if (input['UnresolvedObject'] != null) {
         final original = input['UnresolvedObject'];
         final object = resolvedInputs[i]['Object'];
         final owned = object?['ImmOrOwnedObject'] ?? object?['Receiving'];

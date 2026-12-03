@@ -20,15 +20,19 @@ import 'package:protobuf/well_known_types/google/protobuf/timestamp.pb.dart'
     as $1;
 
 import '../../../google/rpc/status.pb.dart' as $4;
-import 'checkpoint.pb.dart' as $6;
-import 'epoch.pb.dart' as $7;
-import 'event.pb.dart' as $10;
-import 'executed_transaction.pb.dart' as $5;
-import 'filter.pb.dart' as $8;
+import 'checkpoint.pb.dart' as $7;
+import 'epoch.pb.dart' as $8;
+import 'event.pb.dart' as $11;
+import 'executed_transaction.pb.dart' as $6;
+import 'filter.pb.dart' as $10;
+import 'ledger_service.pbenum.dart';
 import 'object.pb.dart' as $3;
-import 'query_options.pb.dart' as $9;
+import 'protocol_config.pb.dart' as $9;
+import 'query_options.pb.dart' as $5;
 
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
+
+export 'ledger_service.pbenum.dart';
 
 class GetServiceInfoRequest extends $pb.GeneratedMessage {
   factory GetServiceInfoRequest() => create();
@@ -237,16 +241,23 @@ class GetServiceInfoResponse extends $pb.GeneratedMessage {
   void clearServer() => $_clearField(8);
 }
 
+/// A request that resolves to a version where the object was deleted or
+/// wrapped fails with `NOT_FOUND`, with reason `OBJECT_REMOVED` when the server
+/// can find the removal.
 class GetObjectRequest extends $pb.GeneratedMessage {
   factory GetObjectRequest({
     $core.String? objectId,
     $fixnum.Int64? version,
     $2.FieldMask? readMask,
+    $fixnum.Int64? atCheckpoint,
+    $fixnum.Int64? maxVersion,
   }) {
     final result = create();
     if (objectId != null) result.objectId = objectId;
     if (version != null) result.version = version;
     if (readMask != null) result.readMask = readMask;
+    if (atCheckpoint != null) result.atCheckpoint = atCheckpoint;
+    if (maxVersion != null) result.maxVersion = maxVersion;
     return result;
   }
 
@@ -268,6 +279,12 @@ class GetObjectRequest extends $pb.GeneratedMessage {
         defaultOrMaker: $fixnum.Int64.ZERO)
     ..aOM<$2.FieldMask>(3, _omitFieldNames ? '' : 'readMask',
         subBuilder: $2.FieldMask.create)
+    ..a<$fixnum.Int64>(
+        4, _omitFieldNames ? '' : 'atCheckpoint', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..a<$fixnum.Int64>(
+        5, _omitFieldNames ? '' : 'maxVersion', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -299,9 +316,22 @@ class GetObjectRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearObjectId() => $_clearField(1);
 
-  /// Request a specific version of the object.
-  /// If no version is specified, and the object is live, then the latest
-  /// version of the object is returned.
+  /// Optional. Request a specific version of the object.
+  ///
+  /// Mutually exclusive with `max_version`; servers reject a request that sets
+  /// both with `INVALID_ARGUMENT`. If none of `version`, `max_version` and
+  /// `at_checkpoint` is set and the object is live, the latest version of the
+  /// object is returned.
+  ///
+  /// Servers that prune object history fail with `OUT_OF_RANGE` and reason
+  /// `BELOW_EARLIEST_AVAILABLE` for a version they no longer hold. A version
+  /// above the object's latest version is `NOT_FOUND`.
+  ///
+  /// Without `at_checkpoint`, servers that keep only each object's latest
+  /// version answer requests for that version, even if the object was deleted
+  /// or wrapped at it (`NOT_FOUND`, as described on `GetObjectRequest`), and
+  /// fail with `OUT_OF_RANGE` and reason `VERSION_NOT_RETAINED` for any older
+  /// version. An object they have no entry for at all is `NOT_FOUND`.
   @$pb.TagNumber(2)
   $fixnum.Int64 get version => $_getI64(1);
   @$pb.TagNumber(2)
@@ -323,6 +353,64 @@ class GetObjectRequest extends $pb.GeneratedMessage {
   void clearReadMask() => $_clearField(3);
   @$pb.TagNumber(3)
   $2.FieldMask ensureReadMask() => $_ensure(2);
+
+  /// Optional. Set alone, return the object's state at the end of this
+  /// checkpoint. An object deleted or wrapped at or before it (and not since
+  /// unwrapped or re-created) is `NOT_FOUND`.
+  ///
+  /// Combined with `version` or `max_version`, it bounds which versions are
+  /// visible: the server resolves the selected version first, then fails with
+  /// `NOT_FOUND` if that version was written after `at_checkpoint`, without
+  /// falling back to an older visible version. A visible version is returned
+  /// even if the object was deleted or wrapped by the end of `at_checkpoint`.
+  /// For example, if version 5 was written in checkpoint 10 and version 8 in
+  /// checkpoint 20, then on a server that has indexed checkpoint 25,
+  /// `max_version: 8` with `at_checkpoint: 15` is `NOT_FOUND`, and with
+  /// `at_checkpoint: 25` returns version 8. A server that has indexed only up
+  /// to checkpoint 19 selects version 5 and returns it for `at_checkpoint: 15`.
+  ///
+  /// Outside the checkpoints the server has indexed, it fails as a request
+  /// pinned to a checkpoint (see `ErrorReason.ABOVE_LATEST_AVAILABLE` and
+  /// `BELOW_EARLIEST_AVAILABLE`).
+  ///
+  /// Servers that are not set up for reads at a checkpoint fail with
+  /// `UNIMPLEMENTED` and reason `NOT_SERVED_HERE`. Servers that cannot serve
+  /// them yet, for example while they backfill history, fail with
+  /// `UNAVAILABLE` and reason `NOT_READY`. Servers that predate this field
+  /// ignore it and answer as if it were unset.
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get atCheckpoint => $_getI64(3);
+  @$pb.TagNumber(4)
+  set atCheckpoint($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAtCheckpoint() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAtCheckpoint() => $_clearField(4);
+
+  /// Optional. Return the object's newest version at or below `max_version`.
+  /// Without `at_checkpoint`, fullnodes read it from their live state and
+  /// kv-rpc reads it at the highest checkpoint it has indexed; with it, both
+  /// select among the versions up to the highest checkpoint they have indexed.
+  /// Fails with `NOT_FOUND` if there is none, or if the object was deleted or
+  /// wrapped at that version. Mutually exclusive with `version`; a request
+  /// that sets both fails with `INVALID_ARGUMENT`. Servers that prune object
+  /// history fail with `OUT_OF_RANGE` and reason `BELOW_EARLIEST_AVAILABLE`
+  /// for a version they no longer hold.
+  ///
+  /// Servers that are not set up for `max_version` reads, such as fullnodes
+  /// without RPC indexes, fail with `UNIMPLEMENTED` and reason
+  /// `NOT_SERVED_HERE`. Servers that cannot serve them yet, for example while
+  /// they backfill their indexes, fail with `UNAVAILABLE` and reason
+  /// `NOT_READY`. Servers that predate this field ignore it and answer as if
+  /// it were unset.
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get maxVersion => $_getI64(4);
+  @$pb.TagNumber(5)
+  set maxVersion($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasMaxVersion() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearMaxVersion() => $_clearField(5);
 }
 
 class GetObjectResponse extends $pb.GeneratedMessage {
@@ -432,6 +520,15 @@ class BatchGetObjectsRequest extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<BatchGetObjectsRequest>(create);
   static BatchGetObjectsRequest? _defaultInstance;
 
+  /// The objects to fetch. Each request carries its own `version`,
+  /// `max_version` or `at_checkpoint`, so a single batch may read different
+  /// objects at different versions or checkpoints. Errors for individual
+  /// objects, such as `NOT_FOUND`, are reported per item in the response. A
+  /// malformed request, such as one that sets both `version` and
+  /// `max_version`, fails the whole batch with `INVALID_ARGUMENT`. If any
+  /// request sets `at_checkpoint` or `max_version` and the server cannot serve
+  /// such reads, the whole batch fails as `GetObjectRequest` describes for
+  /// that field.
   @$pb.TagNumber(1)
   $pb.PbList<GetObjectRequest> get requests => $_getList(0);
 
@@ -588,6 +685,517 @@ class GetObjectResult extends $pb.GeneratedMessage {
   $4.Status ensureError() => $_ensure(1);
 }
 
+/// Request message for LedgerService.ListObjectVersions.
+///
+/// Lists the object's history, one item per version: a live version or a
+/// removal (a version where it was deleted or wrapped). Both count toward
+/// `options.limit`, and every bound applies to both. The bounds intersect. An
+/// empty result, including for an object that does not exist, ends with
+/// `QueryEnd` rather than `NOT_FOUND`. After a removal the object can come back
+/// at a higher version, by an unwrap or by being created again under the same
+/// ID (dynamic fields, derived objects), and the listing continues with it.
+///
+/// Past what this server has indexed, the listing follows the other `List*`
+/// RPCs (see `ErrorReason.ABOVE_LATEST_AVAILABLE`). A descending listing fails
+/// with `OUT_OF_RANGE` / `ABOVE_LATEST_AVAILABLE` when its `end_checkpoint` is
+/// above `firstUnavailableCheckpoint` (one above the highest checkpoint the
+/// server has indexed); with `end_checkpoint` unset, when its
+/// `start_checkpoint` is at or above `firstUnavailableCheckpoint`, its `after`
+/// cursor is at or above one past the object's newest version at the highest
+/// indexed checkpoint, or its `before` cursor is above that. An ascending
+/// listing is never refused for these: it is served from this server's view
+/// and, unless `end_version` or `before` ends it first, ends with
+/// `QUERY_END_REASON_LEDGER_TIP`; an `after` cursor past the highest indexed
+/// checkpoint comes back unchanged as its last `cursor`. A server that prunes
+/// history and retains nothing of the object compares the checkpoints the
+/// cursors record instead; see below.
+///
+/// `start_version` and `end_version` may be above the object's newest version
+/// without error: a descending listing whose `end_version` is above it starts
+/// at the newest version, and a range entirely above it lists nothing.
+///
+/// A server that prunes history lists only the versions it retains: each
+/// object's history from its state at the end of the lowest checkpoint whose
+/// object state it keeps. A listing whose version bounds reach below the
+/// object's oldest retained version starts there, in either order, and ends as
+/// it would if that were the object's first version; nothing in the response
+/// marks the difference. An object of which the server retains nothing lists
+/// nothing. A client that needs an object's complete history uses a server
+/// that does not prune it.
+///
+/// The lowest `start_checkpoint` this server accepts is one above that lowest
+/// checkpoint. An empty range (`end_checkpoint` equal to `start_checkpoint`)
+/// lists nothing and is never refused as pruned. Otherwise a lower
+/// `start_checkpoint` fails with `OUT_OF_RANGE` / `BELOW_EARLIEST_AVAILABLE`
+/// (unless an `after` cursor bounds the listing at or above that lowest
+/// start), and so does an `end_checkpoint` at or below it in a request with no
+/// lower bound of its own (no `start_checkpoint` and no `after` cursor). Every
+/// `BELOW_EARLIEST_AVAILABLE` error of this method reports that lowest
+/// `start_checkpoint` as `lowestAvailableCheckpoint`. With `start_checkpoint`
+/// set, a listing that pruning overtakes while it streams fails the same way
+/// rather than end at the object's oldest retained version.
+///
+/// A descending listing that resumes from a `before` cursor below the object's
+/// oldest retained version gets an empty page that ends normally, as at the
+/// object's oldest retained version. So does one for an object of which the
+/// server retains nothing.
+///
+/// A listing bounded below by an `after` cursor, in either order, starts right
+/// after the position the cursor names: the item the client holds, or the edge
+/// of an earlier listing that returned nothing past it. When that is below the
+/// object's oldest retained version, listing from there could leave a gap, so
+/// the request fails with `OUT_OF_RANGE` / `BELOW_EARLIEST_AVAILABLE`. So does
+/// a request with an `after` cursor for an object of which the server retains
+/// nothing. A cursor that marks the edge of an earlier listing, rather than an
+/// item, is served instead only when the server can tell that the object had
+/// no version after that edge at or below the lowest checkpoint whose object
+/// state it keeps, so nothing after it was pruned. The server may return this
+/// error even when no version existed between the cursor and the oldest
+/// retained one, if it cannot tell. An ascending listing that pruning
+/// overtakes while it streams may fail the same way.
+///
+/// When the range reaches this server's tip (`end_checkpoint` unset or above
+/// `firstUnavailableCheckpoint`), a request for an object this server retains
+/// nothing of whose cursors all come from a server that has indexed further
+/// than this one fails with `OUT_OF_RANGE` / `ABOVE_LATEST_AVAILABLE` (bound
+/// "cursor"), in either order, until the server catches up: the object may be
+/// newer than this server's tip, or pruned here.
+///
+/// With `transaction` in `removal_read_mask`, the retained versions start from
+/// the higher of that checkpoint and the last checkpoint before this server's
+/// removal transactions start, if any, and that higher checkpoint takes its
+/// place in the rules above. Above it, a removal whose transaction the server
+/// cannot find fails the listing with `INTERNAL`.
+///
+/// Servers that are not set up for this method, for example without the
+/// indexes it needs, fail with `UNIMPLEMENTED` and reason `NOT_SERVED_HERE`.
+/// Servers that cannot serve it yet, for example while they backfill those
+/// indexes, fail with `UNAVAILABLE` and reason `NOT_READY`.
+class ListObjectVersionsRequest extends $pb.GeneratedMessage {
+  factory ListObjectVersionsRequest({
+    $core.String? objectId,
+    $2.FieldMask? readMask,
+    $5.QueryOptions? options,
+    $fixnum.Int64? startVersion,
+    $fixnum.Int64? endVersion,
+    $2.FieldMask? removalReadMask,
+    $fixnum.Int64? startCheckpoint,
+    $fixnum.Int64? endCheckpoint,
+  }) {
+    final result = create();
+    if (objectId != null) result.objectId = objectId;
+    if (readMask != null) result.readMask = readMask;
+    if (options != null) result.options = options;
+    if (startVersion != null) result.startVersion = startVersion;
+    if (endVersion != null) result.endVersion = endVersion;
+    if (removalReadMask != null) result.removalReadMask = removalReadMask;
+    if (startCheckpoint != null) result.startCheckpoint = startCheckpoint;
+    if (endCheckpoint != null) result.endCheckpoint = endCheckpoint;
+    return result;
+  }
+
+  ListObjectVersionsRequest._();
+
+  factory ListObjectVersionsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListObjectVersionsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListObjectVersionsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'objectId')
+    ..aOM<$2.FieldMask>(2, _omitFieldNames ? '' : 'readMask',
+        subBuilder: $2.FieldMask.create)
+    ..aOM<$5.QueryOptions>(3, _omitFieldNames ? '' : 'options',
+        subBuilder: $5.QueryOptions.create)
+    ..a<$fixnum.Int64>(
+        4, _omitFieldNames ? '' : 'startVersion', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..a<$fixnum.Int64>(
+        5, _omitFieldNames ? '' : 'endVersion', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aOM<$2.FieldMask>(7, _omitFieldNames ? '' : 'removalReadMask',
+        subBuilder: $2.FieldMask.create)
+    ..a<$fixnum.Int64>(
+        8, _omitFieldNames ? '' : 'startCheckpoint', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..a<$fixnum.Int64>(
+        9, _omitFieldNames ? '' : 'endCheckpoint', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListObjectVersionsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListObjectVersionsRequest copyWith(
+          void Function(ListObjectVersionsRequest) updates) =>
+      super.copyWith((message) => updates(message as ListObjectVersionsRequest))
+          as ListObjectVersionsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListObjectVersionsRequest create() => ListObjectVersionsRequest._();
+  @$core.override
+  ListObjectVersionsRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListObjectVersionsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListObjectVersionsRequest>(create);
+  static ListObjectVersionsRequest? _defaultInstance;
+
+  /// Required. The `ObjectId` of the object whose versions to list.
+  @$pb.TagNumber(1)
+  $core.String get objectId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set objectId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasObjectId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearObjectId() => $_clearField(1);
+
+  /// Mask for each live version's `object`. Defaults to
+  /// `object_id,version,digest`. Does not apply to `removal`.
+  @$pb.TagNumber(2)
+  $2.FieldMask get readMask => $_getN(1);
+  @$pb.TagNumber(2)
+  set readMask($2.FieldMask value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasReadMask() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearReadMask() => $_clearField(2);
+  @$pb.TagNumber(2)
+  $2.FieldMask ensureReadMask() => $_ensure(1);
+
+  /// Optional. The listing's order is ascending version. The server sets the
+  /// default and maximum `limit`; larger values are coerced to the maximum,
+  /// and `0` to `1`. Cursors come from `ListObjectVersionsResponse.cursor` and
+  /// are per object: a malformed cursor, or one for another object, fails with
+  /// `INVALID_ARGUMENT`. Resume from the last `cursor` received.
+  /// A cursor also records the listing's bounding checkpoint: the last
+  /// checkpoint of the range when `end_checkpoint` is set and that checkpoint
+  /// is indexed, else the highest checkpoint the server that returned it had
+  /// indexed.
+  @$pb.TagNumber(3)
+  $5.QueryOptions get options => $_getN(2);
+  @$pb.TagNumber(3)
+  set options($5.QueryOptions value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasOptions() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearOptions() => $_clearField(3);
+  @$pb.TagNumber(3)
+  $5.QueryOptions ensureOptions() => $_ensure(2);
+
+  /// Optional. Start of the version range to list (inclusive).
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get startVersion => $_getI64(3);
+  @$pb.TagNumber(4)
+  set startVersion($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasStartVersion() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearStartVersion() => $_clearField(4);
+
+  /// Optional. End of the version range to list (exclusive). Below
+  /// `start_version` it fails with `INVALID_ARGUMENT`; equal to it, the range
+  /// lists nothing.
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get endVersion => $_getI64(4);
+  @$pb.TagNumber(5)
+  set endVersion($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasEndVersion() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearEndVersion() => $_clearField(5);
+
+  /// Mask for each `removal`, with paths `version`, `kind` and `transaction`.
+  /// Defaults to `version,kind`.
+  @$pb.TagNumber(7)
+  $2.FieldMask get removalReadMask => $_getN(5);
+  @$pb.TagNumber(7)
+  set removalReadMask($2.FieldMask value) => $_setField(7, value);
+  @$pb.TagNumber(7)
+  $core.bool hasRemovalReadMask() => $_has(5);
+  @$pb.TagNumber(7)
+  void clearRemovalReadMask() => $_clearField(7);
+  @$pb.TagNumber(7)
+  $2.FieldMask ensureRemovalReadMask() => $_ensure(5);
+
+  /// Optional. Start of the checkpoint range to list (inclusive): only
+  /// versions written in this checkpoint or later. The listing covers the
+  /// history written in the range, not the object's state at one checkpoint.
+  /// If unset, the listing starts at the object's first version (on a server
+  /// that prunes history, its oldest retained version).
+  @$pb.TagNumber(8)
+  $fixnum.Int64 get startCheckpoint => $_getI64(6);
+  @$pb.TagNumber(8)
+  set startCheckpoint($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(8)
+  $core.bool hasStartCheckpoint() => $_has(6);
+  @$pb.TagNumber(8)
+  void clearStartCheckpoint() => $_clearField(8);
+
+  /// Optional. End of the checkpoint range to list (exclusive): only versions
+  /// written before this checkpoint. Below `start_checkpoint` it fails with
+  /// `INVALID_ARGUMENT`; equal to it, the range lists nothing. If unset, the
+  /// range ends at the highest checkpoint the server has indexed.
+  ///
+  /// With `end_checkpoint` set, `QUERY_END_REASON_LEDGER_TIP` means the server
+  /// stopped at its highest indexed checkpoint, short of `end_checkpoint`:
+  /// retry later or on another replica.
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get endCheckpoint => $_getI64(7);
+  @$pb.TagNumber(9)
+  set endCheckpoint($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(9)
+  $core.bool hasEndCheckpoint() => $_has(7);
+  @$pb.TagNumber(9)
+  void clearEndCheckpoint() => $_clearField(9);
+}
+
+enum ListObjectVersionsResponse_Item { object, removal, notSet }
+
+/// Response message for LedgerService.ListObjectVersions.
+///
+/// Every frame carries a `cursor`. A frame that delivers an item sets `item`,
+/// in ascending version order or in reverse for `ORDERING_DESCENDING`. `end`
+/// is set exactly once, on the last frame; with `QUERY_END_REASON_ITEM_LIMIT`
+/// it rides on the last item's frame, and otherwise the last frame leaves
+/// `item` unset. In this listing:
+///
+/// - `QUERY_END_REASON_CHECKPOINT_BOUND`: reached `end_version` or
+///   `start_version`, the end of the checkpoint range, or the object's first
+///   version (on a server that prunes history, its oldest retained version).
+/// - `QUERY_END_REASON_CURSOR_BOUND`: reached the far cursor (`before`
+///   ascending, `after` descending).
+/// - `QUERY_END_REASON_LEDGER_TIP`: an ascending listing reached the highest
+///   checkpoint the server has indexed, below `end_checkpoint` if set; resume
+///   later from the last cursor received.
+class ListObjectVersionsResponse extends $pb.GeneratedMessage {
+  factory ListObjectVersionsResponse({
+    $3.Object? object,
+    $core.List<$core.int>? cursor,
+    $5.QueryEnd? end,
+    ObjectRemoval? removal,
+  }) {
+    final result = create();
+    if (object != null) result.object = object;
+    if (cursor != null) result.cursor = cursor;
+    if (end != null) result.end = end;
+    if (removal != null) result.removal = removal;
+    return result;
+  }
+
+  ListObjectVersionsResponse._();
+
+  factory ListObjectVersionsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListObjectVersionsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static const $core.Map<$core.int, ListObjectVersionsResponse_Item>
+      _ListObjectVersionsResponse_ItemByTag = {
+    1: ListObjectVersionsResponse_Item.object,
+    4: ListObjectVersionsResponse_Item.removal,
+    0: ListObjectVersionsResponse_Item.notSet
+  };
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListObjectVersionsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..oo(0, [1, 4])
+    ..aOM<$3.Object>(1, _omitFieldNames ? '' : 'object',
+        subBuilder: $3.Object.create)
+    ..a<$core.List<$core.int>>(
+        2, _omitFieldNames ? '' : 'cursor', $pb.PbFieldType.OY)
+    ..aOM<$5.QueryEnd>(3, _omitFieldNames ? '' : 'end',
+        subBuilder: $5.QueryEnd.create)
+    ..aOM<ObjectRemoval>(4, _omitFieldNames ? '' : 'removal',
+        subBuilder: ObjectRemoval.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListObjectVersionsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListObjectVersionsResponse copyWith(
+          void Function(ListObjectVersionsResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as ListObjectVersionsResponse))
+          as ListObjectVersionsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListObjectVersionsResponse create() => ListObjectVersionsResponse._();
+  @$core.override
+  ListObjectVersionsResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListObjectVersionsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListObjectVersionsResponse>(create);
+  static ListObjectVersionsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(4)
+  ListObjectVersionsResponse_Item whichItem() =>
+      _ListObjectVersionsResponse_ItemByTag[$_whichOneof(0)]!;
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(4)
+  void clearItem() => $_clearField($_whichOneof(0));
+
+  /// A live version, with the fields selected by `read_mask`.
+  @$pb.TagNumber(1)
+  $3.Object get object => $_getN(0);
+  @$pb.TagNumber(1)
+  set object($3.Object value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasObject() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearObject() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $3.Object ensureObject() => $_ensure(0);
+
+  /// The opaque resume position as of this frame, for use as `options.after`
+  /// or `options.before`. Set on every frame, including the last. On a frame
+  /// that sets `item`, it is that item's position; the last frame carries the
+  /// position where the listing stopped, so a listing with no items still
+  /// returns a resume cursor, and with `QUERY_END_REASON_CURSOR_BOUND` it is
+  /// the far cursor. It records the listing's bounding checkpoint (see
+  /// `ListObjectVersionsRequest.options`), not how far the listing has
+  /// covered the ledger.
+  @$pb.TagNumber(2)
+  $core.List<$core.int> get cursor => $_getN(1);
+  @$pb.TagNumber(2)
+  set cursor($core.List<$core.int> value) => $_setBytes(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCursor() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCursor() => $_clearField(2);
+
+  /// Set exactly once, on the final frame of a successful stream.
+  @$pb.TagNumber(3)
+  $5.QueryEnd get end => $_getN(2);
+  @$pb.TagNumber(3)
+  set end($5.QueryEnd value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasEnd() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearEnd() => $_clearField(3);
+  @$pb.TagNumber(3)
+  $5.QueryEnd ensureEnd() => $_ensure(2);
+
+  /// A version at which the object was deleted or wrapped, with the fields
+  /// selected by `removal_read_mask`.
+  @$pb.TagNumber(4)
+  ObjectRemoval get removal => $_getN(3);
+  @$pb.TagNumber(4)
+  set removal(ObjectRemoval value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasRemoval() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearRemoval() => $_clearField(4);
+  @$pb.TagNumber(4)
+  ObjectRemoval ensureRemoval() => $_ensure(3);
+}
+
+/// A version at which an object was deleted or wrapped, listed by
+/// `ListObjectVersions`. The object has no contents at this version.
+class ObjectRemoval extends $pb.GeneratedMessage {
+  factory ObjectRemoval({
+    $fixnum.Int64? version,
+    ObjectRemoval_Kind? kind,
+    $core.String? transaction,
+  }) {
+    final result = create();
+    if (version != null) result.version = version;
+    if (kind != null) result.kind = kind;
+    if (transaction != null) result.transaction = transaction;
+    return result;
+  }
+
+  ObjectRemoval._();
+
+  factory ObjectRemoval.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ObjectRemoval.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ObjectRemoval',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..a<$fixnum.Int64>(1, _omitFieldNames ? '' : 'version', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aE<ObjectRemoval_Kind>(2, _omitFieldNames ? '' : 'kind',
+        enumValues: ObjectRemoval_Kind.values)
+    ..aOS(3, _omitFieldNames ? '' : 'transaction')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectRemoval clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectRemoval copyWith(void Function(ObjectRemoval) updates) =>
+      super.copyWith((message) => updates(message as ObjectRemoval))
+          as ObjectRemoval;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ObjectRemoval create() => ObjectRemoval._();
+  @$core.override
+  ObjectRemoval createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ObjectRemoval getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ObjectRemoval>(create);
+  static ObjectRemoval? _defaultInstance;
+
+  /// The version the removing transaction assigned the object.
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get version => $_getI64(0);
+  @$pb.TagNumber(1)
+  set version($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasVersion() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearVersion() => $_clearField(1);
+
+  /// How the object was removed.
+  @$pb.TagNumber(2)
+  ObjectRemoval_Kind get kind => $_getN(1);
+  @$pb.TagNumber(2)
+  set kind(ObjectRemoval_Kind value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasKind() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearKind() => $_clearField(2);
+
+  /// The digest of the transaction that deleted or wrapped the object. Set
+  /// only when `ListObjectVersionsRequest.removal_read_mask` selects it, and
+  /// then always set.
+  @$pb.TagNumber(3)
+  $core.String get transaction => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set transaction($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTransaction() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTransaction() => $_clearField(3);
+}
+
+/// A server that prunes history refuses a transaction it can place in a
+/// checkpoint below its lowest available checkpoint with `OUT_OF_RANGE` and
+/// reason `BELOW_EARLIEST_AVAILABLE`. A transaction it can no longer find, or
+/// one above its latest checkpoint, is `NOT_FOUND`.
 class GetTransactionRequest extends $pb.GeneratedMessage {
   factory GetTransactionRequest({
     $core.String? digest,
@@ -663,7 +1271,7 @@ class GetTransactionRequest extends $pb.GeneratedMessage {
 
 class GetTransactionResponse extends $pb.GeneratedMessage {
   factory GetTransactionResponse({
-    $5.ExecutedTransaction? transaction,
+    $6.ExecutedTransaction? transaction,
   }) {
     final result = create();
     if (transaction != null) result.transaction = transaction;
@@ -683,8 +1291,8 @@ class GetTransactionResponse extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'GetTransactionResponse',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
       createEmptyInstance: create)
-    ..aOM<$5.ExecutedTransaction>(1, _omitFieldNames ? '' : 'transaction',
-        subBuilder: $5.ExecutedTransaction.create)
+    ..aOM<$6.ExecutedTransaction>(1, _omitFieldNames ? '' : 'transaction',
+        subBuilder: $6.ExecutedTransaction.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -708,17 +1316,18 @@ class GetTransactionResponse extends $pb.GeneratedMessage {
   static GetTransactionResponse? _defaultInstance;
 
   @$pb.TagNumber(1)
-  $5.ExecutedTransaction get transaction => $_getN(0);
+  $6.ExecutedTransaction get transaction => $_getN(0);
   @$pb.TagNumber(1)
-  set transaction($5.ExecutedTransaction value) => $_setField(1, value);
+  set transaction($6.ExecutedTransaction value) => $_setField(1, value);
   @$pb.TagNumber(1)
   $core.bool hasTransaction() => $_has(0);
   @$pb.TagNumber(1)
   void clearTransaction() => $_clearField(1);
   @$pb.TagNumber(1)
-  $5.ExecutedTransaction ensureTransaction() => $_ensure(0);
+  $6.ExecutedTransaction ensureTransaction() => $_ensure(0);
 }
 
+/// Each transaction is answered as by `GetTransaction`, in its own result.
 class BatchGetTransactionsRequest extends $pb.GeneratedMessage {
   factory BatchGetTransactionsRequest({
     $core.Iterable<$core.String>? digests,
@@ -844,7 +1453,7 @@ enum GetTransactionResult_Result { transaction, error, notSet }
 
 class GetTransactionResult extends $pb.GeneratedMessage {
   factory GetTransactionResult({
-    $5.ExecutedTransaction? transaction,
+    $6.ExecutedTransaction? transaction,
     $4.Status? error,
   }) {
     final result = create();
@@ -873,8 +1482,8 @@ class GetTransactionResult extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
       createEmptyInstance: create)
     ..oo(0, [1, 2])
-    ..aOM<$5.ExecutedTransaction>(1, _omitFieldNames ? '' : 'transaction',
-        subBuilder: $5.ExecutedTransaction.create)
+    ..aOM<$6.ExecutedTransaction>(1, _omitFieldNames ? '' : 'transaction',
+        subBuilder: $6.ExecutedTransaction.create)
     ..aOM<$4.Status>(2, _omitFieldNames ? '' : 'error',
         subBuilder: $4.Status.create)
     ..hasRequiredFields = false;
@@ -907,15 +1516,15 @@ class GetTransactionResult extends $pb.GeneratedMessage {
   void clearResult() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
-  $5.ExecutedTransaction get transaction => $_getN(0);
+  $6.ExecutedTransaction get transaction => $_getN(0);
   @$pb.TagNumber(1)
-  set transaction($5.ExecutedTransaction value) => $_setField(1, value);
+  set transaction($6.ExecutedTransaction value) => $_setField(1, value);
   @$pb.TagNumber(1)
   $core.bool hasTransaction() => $_has(0);
   @$pb.TagNumber(1)
   void clearTransaction() => $_clearField(1);
   @$pb.TagNumber(1)
-  $5.ExecutedTransaction ensureTransaction() => $_ensure(0);
+  $6.ExecutedTransaction ensureTransaction() => $_ensure(0);
 
   @$pb.TagNumber(2)
   $4.Status get error => $_getN(1);
@@ -931,6 +1540,11 @@ class GetTransactionResult extends $pb.GeneratedMessage {
 
 enum GetCheckpointRequest_CheckpointId { sequenceNumber, digest, notSet }
 
+/// A server that prunes history refuses a checkpoint below its lowest
+/// available checkpoint with `OUT_OF_RANGE` and reason
+/// `BELOW_EARLIEST_AVAILABLE`: by `sequence_number` always, by `digest` while
+/// it can still find the checkpoint. A digest it can no longer find is
+/// `NOT_FOUND`.
 class GetCheckpointRequest extends $pb.GeneratedMessage {
   factory GetCheckpointRequest({
     $fixnum.Int64? sequenceNumber,
@@ -1035,7 +1649,7 @@ class GetCheckpointRequest extends $pb.GeneratedMessage {
 
 class GetCheckpointResponse extends $pb.GeneratedMessage {
   factory GetCheckpointResponse({
-    $6.Checkpoint? checkpoint,
+    $7.Checkpoint? checkpoint,
   }) {
     final result = create();
     if (checkpoint != null) result.checkpoint = checkpoint;
@@ -1055,8 +1669,8 @@ class GetCheckpointResponse extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'GetCheckpointResponse',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
       createEmptyInstance: create)
-    ..aOM<$6.Checkpoint>(1, _omitFieldNames ? '' : 'checkpoint',
-        subBuilder: $6.Checkpoint.create)
+    ..aOM<$7.Checkpoint>(1, _omitFieldNames ? '' : 'checkpoint',
+        subBuilder: $7.Checkpoint.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1080,15 +1694,15 @@ class GetCheckpointResponse extends $pb.GeneratedMessage {
   static GetCheckpointResponse? _defaultInstance;
 
   @$pb.TagNumber(1)
-  $6.Checkpoint get checkpoint => $_getN(0);
+  $7.Checkpoint get checkpoint => $_getN(0);
   @$pb.TagNumber(1)
-  set checkpoint($6.Checkpoint value) => $_setField(1, value);
+  set checkpoint($7.Checkpoint value) => $_setField(1, value);
   @$pb.TagNumber(1)
   $core.bool hasCheckpoint() => $_has(0);
   @$pb.TagNumber(1)
   void clearCheckpoint() => $_clearField(1);
   @$pb.TagNumber(1)
-  $6.Checkpoint ensureCheckpoint() => $_ensure(0);
+  $7.Checkpoint ensureCheckpoint() => $_ensure(0);
 }
 
 class GetEpochRequest extends $pb.GeneratedMessage {
@@ -1140,8 +1754,13 @@ class GetEpochRequest extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<GetEpochRequest>(create);
   static GetEpochRequest? _defaultInstance;
 
-  /// The requested epoch.
-  /// If no epoch is provided the current epoch will be returned.
+  /// The requested epoch. If unset, the current epoch: on fullnodes the epoch
+  /// of their live state, and on kv-rpc the epoch of the highest checkpoint it
+  /// has indexed. Apart from a fullnode's live epoch, which it answers even
+  /// before its RPC index records it, an epoch the server has not reached or
+  /// has not indexed fails with `NOT_FOUND`. Servers without RPC indexes fail
+  /// a request for a past epoch with `UNIMPLEMENTED` and reason
+  /// `NOT_SERVED_HERE`.
   @$pb.TagNumber(1)
   $fixnum.Int64 get epoch => $_getI64(0);
   @$pb.TagNumber(1)
@@ -1151,8 +1770,9 @@ class GetEpochRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearEpoch() => $_clearField(1);
 
-  /// Mask specifying which fields to read.
-  /// If no mask is specified, defaults to `epoch`.
+  /// Mask specifying which fields to read. If no mask is specified, defaults
+  /// to `epoch`, `first_checkpoint`, `last_checkpoint`, `start`, `end`,
+  /// `reference_gas_price` and `protocol_config.protocol_version`.
   @$pb.TagNumber(2)
   $2.FieldMask get readMask => $_getN(1);
   @$pb.TagNumber(2)
@@ -1167,7 +1787,7 @@ class GetEpochRequest extends $pb.GeneratedMessage {
 
 class GetEpochResponse extends $pb.GeneratedMessage {
   factory GetEpochResponse({
-    $7.Epoch? epoch,
+    $8.Epoch? epoch,
   }) {
     final result = create();
     if (epoch != null) result.epoch = epoch;
@@ -1187,8 +1807,8 @@ class GetEpochResponse extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'GetEpochResponse',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
       createEmptyInstance: create)
-    ..aOM<$7.Epoch>(1, _omitFieldNames ? '' : 'epoch',
-        subBuilder: $7.Epoch.create)
+    ..aOM<$8.Epoch>(1, _omitFieldNames ? '' : 'epoch',
+        subBuilder: $8.Epoch.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1211,15 +1831,148 @@ class GetEpochResponse extends $pb.GeneratedMessage {
   static GetEpochResponse? _defaultInstance;
 
   @$pb.TagNumber(1)
-  $7.Epoch get epoch => $_getN(0);
+  $8.Epoch get epoch => $_getN(0);
   @$pb.TagNumber(1)
-  set epoch($7.Epoch value) => $_setField(1, value);
+  set epoch($8.Epoch value) => $_setField(1, value);
   @$pb.TagNumber(1)
   $core.bool hasEpoch() => $_has(0);
   @$pb.TagNumber(1)
   void clearEpoch() => $_clearField(1);
   @$pb.TagNumber(1)
-  $7.Epoch ensureEpoch() => $_ensure(0);
+  $8.Epoch ensureEpoch() => $_ensure(0);
+}
+
+class GetProtocolConfigRequest extends $pb.GeneratedMessage {
+  factory GetProtocolConfigRequest({
+    $fixnum.Int64? version,
+    $2.FieldMask? readMask,
+  }) {
+    final result = create();
+    if (version != null) result.version = version;
+    if (readMask != null) result.readMask = readMask;
+    return result;
+  }
+
+  GetProtocolConfigRequest._();
+
+  factory GetProtocolConfigRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetProtocolConfigRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetProtocolConfigRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..a<$fixnum.Int64>(1, _omitFieldNames ? '' : 'version', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aOM<$2.FieldMask>(2, _omitFieldNames ? '' : 'readMask',
+        subBuilder: $2.FieldMask.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetProtocolConfigRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetProtocolConfigRequest copyWith(
+          void Function(GetProtocolConfigRequest) updates) =>
+      super.copyWith((message) => updates(message as GetProtocolConfigRequest))
+          as GetProtocolConfigRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetProtocolConfigRequest create() => GetProtocolConfigRequest._();
+  @$core.override
+  GetProtocolConfigRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetProtocolConfigRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetProtocolConfigRequest>(create);
+  static GetProtocolConfigRequest? _defaultInstance;
+
+  /// The requested protocol version. If unset, the current version (see
+  /// `LedgerService.GetProtocolConfig`).
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get version => $_getI64(0);
+  @$pb.TagNumber(1)
+  set version($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasVersion() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearVersion() => $_clearField(1);
+
+  /// Mask specifying which fields to read.
+  /// If no mask is specified, defaults to `protocol_version`.
+  @$pb.TagNumber(2)
+  $2.FieldMask get readMask => $_getN(1);
+  @$pb.TagNumber(2)
+  set readMask($2.FieldMask value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasReadMask() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearReadMask() => $_clearField(2);
+  @$pb.TagNumber(2)
+  $2.FieldMask ensureReadMask() => $_ensure(1);
+}
+
+class GetProtocolConfigResponse extends $pb.GeneratedMessage {
+  factory GetProtocolConfigResponse({
+    $9.ProtocolConfig? protocolConfig,
+  }) {
+    final result = create();
+    if (protocolConfig != null) result.protocolConfig = protocolConfig;
+    return result;
+  }
+
+  GetProtocolConfigResponse._();
+
+  factory GetProtocolConfigResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetProtocolConfigResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetProtocolConfigResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..aOM<$9.ProtocolConfig>(1, _omitFieldNames ? '' : 'protocolConfig',
+        subBuilder: $9.ProtocolConfig.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetProtocolConfigResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetProtocolConfigResponse copyWith(
+          void Function(GetProtocolConfigResponse) updates) =>
+      super.copyWith((message) => updates(message as GetProtocolConfigResponse))
+          as GetProtocolConfigResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetProtocolConfigResponse create() => GetProtocolConfigResponse._();
+  @$core.override
+  GetProtocolConfigResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetProtocolConfigResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetProtocolConfigResponse>(create);
+  static GetProtocolConfigResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $9.ProtocolConfig get protocolConfig => $_getN(0);
+  @$pb.TagNumber(1)
+  set protocolConfig($9.ProtocolConfig value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasProtocolConfig() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearProtocolConfig() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $9.ProtocolConfig ensureProtocolConfig() => $_ensure(0);
 }
 
 /// Request message for LedgerService.ListCheckpoints.
@@ -1228,8 +1981,8 @@ class ListCheckpointsRequest extends $pb.GeneratedMessage {
     $2.FieldMask? readMask,
     $fixnum.Int64? startCheckpoint,
     $fixnum.Int64? endCheckpoint,
-    $8.TransactionFilter? filter,
-    $9.QueryOptions? options,
+    $10.TransactionFilter? filter,
+    $5.QueryOptions? options,
   }) {
     final result = create();
     if (readMask != null) result.readMask = readMask;
@@ -1261,10 +2014,10 @@ class ListCheckpointsRequest extends $pb.GeneratedMessage {
     ..a<$fixnum.Int64>(
         3, _omitFieldNames ? '' : 'endCheckpoint', $pb.PbFieldType.OU6,
         defaultOrMaker: $fixnum.Int64.ZERO)
-    ..aOM<$8.TransactionFilter>(4, _omitFieldNames ? '' : 'filter',
-        subBuilder: $8.TransactionFilter.create)
-    ..aOM<$9.QueryOptions>(5, _omitFieldNames ? '' : 'options',
-        subBuilder: $9.QueryOptions.create)
+    ..aOM<$10.TransactionFilter>(4, _omitFieldNames ? '' : 'filter',
+        subBuilder: $10.TransactionFilter.create)
+    ..aOM<$5.QueryOptions>(5, _omitFieldNames ? '' : 'options',
+        subBuilder: $5.QueryOptions.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1326,15 +2079,15 @@ class ListCheckpointsRequest extends $pb.GeneratedMessage {
   /// matches if any transaction it contains satisfies the filter. If absent,
   /// all checkpoints in the range are returned.
   @$pb.TagNumber(4)
-  $8.TransactionFilter get filter => $_getN(3);
+  $10.TransactionFilter get filter => $_getN(3);
   @$pb.TagNumber(4)
-  set filter($8.TransactionFilter value) => $_setField(4, value);
+  set filter($10.TransactionFilter value) => $_setField(4, value);
   @$pb.TagNumber(4)
   $core.bool hasFilter() => $_has(3);
   @$pb.TagNumber(4)
   void clearFilter() => $_clearField(4);
   @$pb.TagNumber(4)
-  $8.TransactionFilter ensureFilter() => $_ensure(3);
+  $10.TransactionFilter ensureFilter() => $_ensure(3);
 
   /// Optional cursor-bounded query options. If unspecified, reads in ascending
   /// order with the default item limit. The server enforces a maximum item
@@ -1342,15 +2095,15 @@ class ListCheckpointsRequest extends $pb.GeneratedMessage {
   /// the last received `Watermark.cursor` as `options.after` (ascending) or
   /// `options.before` (descending) on the next request.
   @$pb.TagNumber(5)
-  $9.QueryOptions get options => $_getN(4);
+  $5.QueryOptions get options => $_getN(4);
   @$pb.TagNumber(5)
-  set options($9.QueryOptions value) => $_setField(5, value);
+  set options($5.QueryOptions value) => $_setField(5, value);
   @$pb.TagNumber(5)
   $core.bool hasOptions() => $_has(4);
   @$pb.TagNumber(5)
   void clearOptions() => $_clearField(5);
   @$pb.TagNumber(5)
-  $9.QueryOptions ensureOptions() => $_ensure(4);
+  $5.QueryOptions ensureOptions() => $_ensure(4);
 }
 
 /// Response message for LedgerService.ListCheckpoints.
@@ -1365,9 +2118,9 @@ class ListCheckpointsRequest extends $pb.GeneratedMessage {
 /// every other end reason, the final frame has no `checkpoint` payload.
 class ListCheckpointsResponse extends $pb.GeneratedMessage {
   factory ListCheckpointsResponse({
-    $6.Checkpoint? checkpoint,
-    $9.Watermark? watermark,
-    $9.QueryEnd? end,
+    $7.Checkpoint? checkpoint,
+    $5.Watermark? watermark,
+    $5.QueryEnd? end,
   }) {
     final result = create();
     if (checkpoint != null) result.checkpoint = checkpoint;
@@ -1389,12 +2142,12 @@ class ListCheckpointsResponse extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'ListCheckpointsResponse',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
       createEmptyInstance: create)
-    ..aOM<$6.Checkpoint>(1, _omitFieldNames ? '' : 'checkpoint',
-        subBuilder: $6.Checkpoint.create)
-    ..aOM<$9.Watermark>(2, _omitFieldNames ? '' : 'watermark',
-        subBuilder: $9.Watermark.create)
-    ..aOM<$9.QueryEnd>(3, _omitFieldNames ? '' : 'end',
-        subBuilder: $9.QueryEnd.create)
+    ..aOM<$7.Checkpoint>(1, _omitFieldNames ? '' : 'checkpoint',
+        subBuilder: $7.Checkpoint.create)
+    ..aOM<$5.Watermark>(2, _omitFieldNames ? '' : 'watermark',
+        subBuilder: $5.Watermark.create)
+    ..aOM<$5.QueryEnd>(3, _omitFieldNames ? '' : 'end',
+        subBuilder: $5.QueryEnd.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1419,41 +2172,41 @@ class ListCheckpointsResponse extends $pb.GeneratedMessage {
 
   /// One matching checkpoint.
   @$pb.TagNumber(1)
-  $6.Checkpoint get checkpoint => $_getN(0);
+  $7.Checkpoint get checkpoint => $_getN(0);
   @$pb.TagNumber(1)
-  set checkpoint($6.Checkpoint value) => $_setField(1, value);
+  set checkpoint($7.Checkpoint value) => $_setField(1, value);
   @$pb.TagNumber(1)
   $core.bool hasCheckpoint() => $_has(0);
   @$pb.TagNumber(1)
   void clearCheckpoint() => $_clearField(1);
   @$pb.TagNumber(1)
-  $6.Checkpoint ensureCheckpoint() => $_ensure(0);
+  $7.Checkpoint ensureCheckpoint() => $_ensure(0);
 
   /// Progress watermark as of this frame. Present on every frame. A
   /// ScanLimit terminal watermark may repeat the previous frame's cursor when
   /// its authoritative scan frontier was already emitted.
   @$pb.TagNumber(2)
-  $9.Watermark get watermark => $_getN(1);
+  $5.Watermark get watermark => $_getN(1);
   @$pb.TagNumber(2)
-  set watermark($9.Watermark value) => $_setField(2, value);
+  set watermark($5.Watermark value) => $_setField(2, value);
   @$pb.TagNumber(2)
   $core.bool hasWatermark() => $_has(1);
   @$pb.TagNumber(2)
   void clearWatermark() => $_clearField(2);
   @$pb.TagNumber(2)
-  $9.Watermark ensureWatermark() => $_ensure(1);
+  $5.Watermark ensureWatermark() => $_ensure(1);
 
   /// Set exactly once, on the final frame of a successful query stream.
   @$pb.TagNumber(3)
-  $9.QueryEnd get end => $_getN(2);
+  $5.QueryEnd get end => $_getN(2);
   @$pb.TagNumber(3)
-  set end($9.QueryEnd value) => $_setField(3, value);
+  set end($5.QueryEnd value) => $_setField(3, value);
   @$pb.TagNumber(3)
   $core.bool hasEnd() => $_has(2);
   @$pb.TagNumber(3)
   void clearEnd() => $_clearField(3);
   @$pb.TagNumber(3)
-  $9.QueryEnd ensureEnd() => $_ensure(2);
+  $5.QueryEnd ensureEnd() => $_ensure(2);
 }
 
 /// Request message for LedgerService.ListTransactions.
@@ -1462,8 +2215,8 @@ class ListTransactionsRequest extends $pb.GeneratedMessage {
     $2.FieldMask? readMask,
     $fixnum.Int64? startCheckpoint,
     $fixnum.Int64? endCheckpoint,
-    $8.TransactionFilter? filter,
-    $9.QueryOptions? options,
+    $10.TransactionFilter? filter,
+    $5.QueryOptions? options,
     $fixnum.Int64? startTransactionIndex,
     $fixnum.Int64? endTransactionIndex,
   }) {
@@ -1501,10 +2254,10 @@ class ListTransactionsRequest extends $pb.GeneratedMessage {
     ..a<$fixnum.Int64>(
         3, _omitFieldNames ? '' : 'endCheckpoint', $pb.PbFieldType.OU6,
         defaultOrMaker: $fixnum.Int64.ZERO)
-    ..aOM<$8.TransactionFilter>(4, _omitFieldNames ? '' : 'filter',
-        subBuilder: $8.TransactionFilter.create)
-    ..aOM<$9.QueryOptions>(5, _omitFieldNames ? '' : 'options',
-        subBuilder: $9.QueryOptions.create)
+    ..aOM<$10.TransactionFilter>(4, _omitFieldNames ? '' : 'filter',
+        subBuilder: $10.TransactionFilter.create)
+    ..aOM<$5.QueryOptions>(5, _omitFieldNames ? '' : 'options',
+        subBuilder: $5.QueryOptions.create)
     ..a<$fixnum.Int64>(
         6, _omitFieldNames ? '' : 'startTransactionIndex', $pb.PbFieldType.OU6,
         defaultOrMaker: $fixnum.Int64.ZERO)
@@ -1571,15 +2324,15 @@ class ListTransactionsRequest extends $pb.GeneratedMessage {
   /// Optional. DNF filter over indexed dimensions.
   /// If absent, all transactions in the range are returned.
   @$pb.TagNumber(4)
-  $8.TransactionFilter get filter => $_getN(3);
+  $10.TransactionFilter get filter => $_getN(3);
   @$pb.TagNumber(4)
-  set filter($8.TransactionFilter value) => $_setField(4, value);
+  set filter($10.TransactionFilter value) => $_setField(4, value);
   @$pb.TagNumber(4)
   $core.bool hasFilter() => $_has(3);
   @$pb.TagNumber(4)
   void clearFilter() => $_clearField(4);
   @$pb.TagNumber(4)
-  $8.TransactionFilter ensureFilter() => $_ensure(3);
+  $10.TransactionFilter ensureFilter() => $_ensure(3);
 
   /// Optional cursor-bounded query options. If unspecified, reads in ascending
   /// order with the default item limit. The server enforces a maximum item
@@ -1587,15 +2340,15 @@ class ListTransactionsRequest extends $pb.GeneratedMessage {
   /// the last received `Watermark.cursor` as `options.after` (ascending) or
   /// `options.before` (descending) on the next request.
   @$pb.TagNumber(5)
-  $9.QueryOptions get options => $_getN(4);
+  $5.QueryOptions get options => $_getN(4);
   @$pb.TagNumber(5)
-  set options($9.QueryOptions value) => $_setField(5, value);
+  set options($5.QueryOptions value) => $_setField(5, value);
   @$pb.TagNumber(5)
   $core.bool hasOptions() => $_has(4);
   @$pb.TagNumber(5)
   void clearOptions() => $_clearField(5);
   @$pb.TagNumber(5)
-  $9.QueryOptions ensureOptions() => $_ensure(4);
+  $5.QueryOptions ensureOptions() => $_ensure(4);
 
   /// Optional. Transaction position within `start_checkpoint` at which the
   /// query starts (inclusive): within `start_checkpoint`, only transactions
@@ -1659,9 +2412,9 @@ class ListTransactionsRequest extends $pb.GeneratedMessage {
 /// every other end reason, the final frame has no `transaction` payload.
 class ListTransactionsResponse extends $pb.GeneratedMessage {
   factory ListTransactionsResponse({
-    $5.ExecutedTransaction? transaction,
-    $9.Watermark? watermark,
-    $9.QueryEnd? end,
+    $6.ExecutedTransaction? transaction,
+    $5.Watermark? watermark,
+    $5.QueryEnd? end,
   }) {
     final result = create();
     if (transaction != null) result.transaction = transaction;
@@ -1683,12 +2436,12 @@ class ListTransactionsResponse extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'ListTransactionsResponse',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
       createEmptyInstance: create)
-    ..aOM<$5.ExecutedTransaction>(1, _omitFieldNames ? '' : 'transaction',
-        subBuilder: $5.ExecutedTransaction.create)
-    ..aOM<$9.Watermark>(2, _omitFieldNames ? '' : 'watermark',
-        subBuilder: $9.Watermark.create)
-    ..aOM<$9.QueryEnd>(3, _omitFieldNames ? '' : 'end',
-        subBuilder: $9.QueryEnd.create)
+    ..aOM<$6.ExecutedTransaction>(1, _omitFieldNames ? '' : 'transaction',
+        subBuilder: $6.ExecutedTransaction.create)
+    ..aOM<$5.Watermark>(2, _omitFieldNames ? '' : 'watermark',
+        subBuilder: $5.Watermark.create)
+    ..aOM<$5.QueryEnd>(3, _omitFieldNames ? '' : 'end',
+        subBuilder: $5.QueryEnd.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1714,41 +2467,41 @@ class ListTransactionsResponse extends $pb.GeneratedMessage {
   /// One matching transaction. Its position within the containing checkpoint
   /// is reported by `ExecutedTransaction.transaction_index`.
   @$pb.TagNumber(1)
-  $5.ExecutedTransaction get transaction => $_getN(0);
+  $6.ExecutedTransaction get transaction => $_getN(0);
   @$pb.TagNumber(1)
-  set transaction($5.ExecutedTransaction value) => $_setField(1, value);
+  set transaction($6.ExecutedTransaction value) => $_setField(1, value);
   @$pb.TagNumber(1)
   $core.bool hasTransaction() => $_has(0);
   @$pb.TagNumber(1)
   void clearTransaction() => $_clearField(1);
   @$pb.TagNumber(1)
-  $5.ExecutedTransaction ensureTransaction() => $_ensure(0);
+  $6.ExecutedTransaction ensureTransaction() => $_ensure(0);
 
   /// Progress watermark as of this frame. Present on every frame. A
   /// ScanLimit terminal watermark may repeat the previous frame's cursor when
   /// its authoritative scan frontier was already emitted.
   @$pb.TagNumber(2)
-  $9.Watermark get watermark => $_getN(1);
+  $5.Watermark get watermark => $_getN(1);
   @$pb.TagNumber(2)
-  set watermark($9.Watermark value) => $_setField(2, value);
+  set watermark($5.Watermark value) => $_setField(2, value);
   @$pb.TagNumber(2)
   $core.bool hasWatermark() => $_has(1);
   @$pb.TagNumber(2)
   void clearWatermark() => $_clearField(2);
   @$pb.TagNumber(2)
-  $9.Watermark ensureWatermark() => $_ensure(1);
+  $5.Watermark ensureWatermark() => $_ensure(1);
 
   /// Set exactly once, on the final frame of a successful query stream.
   @$pb.TagNumber(3)
-  $9.QueryEnd get end => $_getN(2);
+  $5.QueryEnd get end => $_getN(2);
   @$pb.TagNumber(3)
-  set end($9.QueryEnd value) => $_setField(3, value);
+  set end($5.QueryEnd value) => $_setField(3, value);
   @$pb.TagNumber(3)
   $core.bool hasEnd() => $_has(2);
   @$pb.TagNumber(3)
   void clearEnd() => $_clearField(3);
   @$pb.TagNumber(3)
-  $9.QueryEnd ensureEnd() => $_ensure(2);
+  $5.QueryEnd ensureEnd() => $_ensure(2);
 }
 
 /// Request message for LedgerService.ListEvents.
@@ -1757,8 +2510,8 @@ class ListEventsRequest extends $pb.GeneratedMessage {
     $2.FieldMask? readMask,
     $fixnum.Int64? startCheckpoint,
     $fixnum.Int64? endCheckpoint,
-    $8.EventFilter? filter,
-    $9.QueryOptions? options,
+    $10.EventFilter? filter,
+    $5.QueryOptions? options,
     $fixnum.Int64? startTransactionIndex,
     $core.int? startEventIndex,
     $fixnum.Int64? endTransactionIndex,
@@ -1800,10 +2553,10 @@ class ListEventsRequest extends $pb.GeneratedMessage {
     ..a<$fixnum.Int64>(
         3, _omitFieldNames ? '' : 'endCheckpoint', $pb.PbFieldType.OU6,
         defaultOrMaker: $fixnum.Int64.ZERO)
-    ..aOM<$8.EventFilter>(4, _omitFieldNames ? '' : 'filter',
-        subBuilder: $8.EventFilter.create)
-    ..aOM<$9.QueryOptions>(5, _omitFieldNames ? '' : 'options',
-        subBuilder: $9.QueryOptions.create)
+    ..aOM<$10.EventFilter>(4, _omitFieldNames ? '' : 'filter',
+        subBuilder: $10.EventFilter.create)
+    ..aOM<$5.QueryOptions>(5, _omitFieldNames ? '' : 'options',
+        subBuilder: $5.QueryOptions.create)
     ..a<$fixnum.Int64>(
         6, _omitFieldNames ? '' : 'startTransactionIndex', $pb.PbFieldType.OU6,
         defaultOrMaker: $fixnum.Int64.ZERO)
@@ -1872,15 +2625,15 @@ class ListEventsRequest extends $pb.GeneratedMessage {
   /// Optional. DNF filter over indexed dimensions.
   /// If absent, all events in the range are returned.
   @$pb.TagNumber(4)
-  $8.EventFilter get filter => $_getN(3);
+  $10.EventFilter get filter => $_getN(3);
   @$pb.TagNumber(4)
-  set filter($8.EventFilter value) => $_setField(4, value);
+  set filter($10.EventFilter value) => $_setField(4, value);
   @$pb.TagNumber(4)
   $core.bool hasFilter() => $_has(3);
   @$pb.TagNumber(4)
   void clearFilter() => $_clearField(4);
   @$pb.TagNumber(4)
-  $8.EventFilter ensureFilter() => $_ensure(3);
+  $10.EventFilter ensureFilter() => $_ensure(3);
 
   /// Optional cursor-bounded query options. If unspecified, reads in ascending
   /// order with the default item limit. The server enforces a maximum item
@@ -1888,15 +2641,15 @@ class ListEventsRequest extends $pb.GeneratedMessage {
   /// the last received `Watermark.cursor` as `options.after` (ascending) or
   /// `options.before` (descending) on the next request.
   @$pb.TagNumber(5)
-  $9.QueryOptions get options => $_getN(4);
+  $5.QueryOptions get options => $_getN(4);
   @$pb.TagNumber(5)
-  set options($9.QueryOptions value) => $_setField(5, value);
+  set options($5.QueryOptions value) => $_setField(5, value);
   @$pb.TagNumber(5)
   $core.bool hasOptions() => $_has(4);
   @$pb.TagNumber(5)
   void clearOptions() => $_clearField(5);
   @$pb.TagNumber(5)
-  $9.QueryOptions ensureOptions() => $_ensure(4);
+  $5.QueryOptions ensureOptions() => $_ensure(4);
 
   /// Optional. Transaction position within `start_checkpoint` at which the
   /// query starts (inclusive): within `start_checkpoint`, only events of
@@ -1997,9 +2750,9 @@ class ListEventsRequest extends $pb.GeneratedMessage {
 /// every other end reason, the final frame has no `event` payload.
 class ListEventsResponse extends $pb.GeneratedMessage {
   factory ListEventsResponse({
-    $10.Event? event,
-    $9.Watermark? watermark,
-    $9.QueryEnd? end,
+    $11.Event? event,
+    $5.Watermark? watermark,
+    $5.QueryEnd? end,
   }) {
     final result = create();
     if (event != null) result.event = event;
@@ -2021,12 +2774,12 @@ class ListEventsResponse extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'ListEventsResponse',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
       createEmptyInstance: create)
-    ..aOM<$10.Event>(1, _omitFieldNames ? '' : 'event',
-        subBuilder: $10.Event.create)
-    ..aOM<$9.Watermark>(2, _omitFieldNames ? '' : 'watermark',
-        subBuilder: $9.Watermark.create)
-    ..aOM<$9.QueryEnd>(3, _omitFieldNames ? '' : 'end',
-        subBuilder: $9.QueryEnd.create)
+    ..aOM<$11.Event>(1, _omitFieldNames ? '' : 'event',
+        subBuilder: $11.Event.create)
+    ..aOM<$5.Watermark>(2, _omitFieldNames ? '' : 'watermark',
+        subBuilder: $5.Watermark.create)
+    ..aOM<$5.QueryEnd>(3, _omitFieldNames ? '' : 'end',
+        subBuilder: $5.QueryEnd.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2053,41 +2806,41 @@ class ListEventsResponse extends $pb.GeneratedMessage {
   /// transaction's event list -- is reported by the corresponding fields on
   /// `Event`.
   @$pb.TagNumber(1)
-  $10.Event get event => $_getN(0);
+  $11.Event get event => $_getN(0);
   @$pb.TagNumber(1)
-  set event($10.Event value) => $_setField(1, value);
+  set event($11.Event value) => $_setField(1, value);
   @$pb.TagNumber(1)
   $core.bool hasEvent() => $_has(0);
   @$pb.TagNumber(1)
   void clearEvent() => $_clearField(1);
   @$pb.TagNumber(1)
-  $10.Event ensureEvent() => $_ensure(0);
+  $11.Event ensureEvent() => $_ensure(0);
 
   /// Progress watermark as of this frame. Present on every frame. A
   /// ScanLimit terminal watermark may repeat the previous frame's cursor when
   /// its authoritative scan frontier was already emitted.
   @$pb.TagNumber(2)
-  $9.Watermark get watermark => $_getN(1);
+  $5.Watermark get watermark => $_getN(1);
   @$pb.TagNumber(2)
-  set watermark($9.Watermark value) => $_setField(2, value);
+  set watermark($5.Watermark value) => $_setField(2, value);
   @$pb.TagNumber(2)
   $core.bool hasWatermark() => $_has(1);
   @$pb.TagNumber(2)
   void clearWatermark() => $_clearField(2);
   @$pb.TagNumber(2)
-  $9.Watermark ensureWatermark() => $_ensure(1);
+  $5.Watermark ensureWatermark() => $_ensure(1);
 
   /// Set exactly once, on the final frame of a successful query stream.
   @$pb.TagNumber(3)
-  $9.QueryEnd get end => $_getN(2);
+  $5.QueryEnd get end => $_getN(2);
   @$pb.TagNumber(3)
-  set end($9.QueryEnd value) => $_setField(3, value);
+  set end($5.QueryEnd value) => $_setField(3, value);
   @$pb.TagNumber(3)
   $core.bool hasEnd() => $_has(2);
   @$pb.TagNumber(3)
   void clearEnd() => $_clearField(3);
   @$pb.TagNumber(3)
-  $9.QueryEnd ensureEnd() => $_ensure(2);
+  $5.QueryEnd ensureEnd() => $_ensure(2);
 }
 
 const $core.bool _omitFieldNames =

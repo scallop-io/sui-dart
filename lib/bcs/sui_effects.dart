@@ -89,7 +89,10 @@ class SuiEffects {
       'PublishErrorNonZeroAddress': null,
       'SuiMoveVerificationError': null,
       'MovePrimitiveRuntimeError': Bcs.option(MoveLocation),
-      'MoveAbort': Bcs.tuple([MoveLocation, Bcs.u64()]),
+      'MoveAbort': Bcs.struct('MoveAbort', {
+        'location': MoveLocation,
+        'abortCode': Bcs.u64(),
+      }),
       'VMVerificationOrDeserializationError': null,
       'VMInvariantViolation': null,
       'FunctionNotFound': null,
@@ -132,7 +135,7 @@ class SuiEffects {
       'InputObjectDeleted': null,
       'ExecutionCancelledDueToSharedObjectCongestion': Bcs.struct(
         'ExecutionCancelledDueToSharedObjectCongestion',
-        {'congested_objects': Bcs.vector(SuiBcs.Address)},
+        {'congestedObjects': Bcs.vector(SuiBcs.Address)},
       ),
       'AddressDeniedForCoin': Bcs.struct('AddressDeniedForCoin', {
         'address': SuiBcs.Address,
@@ -175,29 +178,47 @@ class SuiEffects {
     'nonRefundableStorageFee': Bcs.u64(),
   });
 
+  static final ObjectReferenceWithOwner = Bcs.struct(
+    'ObjectReferenceWithOwner',
+    {'reference': SuiBcs.SuiObjectRef, 'owner': SuiBcs.Owner},
+  );
+
   static final TransactionEffectsV1 = Bcs.struct('TransactionEffectsV1', {
     'status': ExecutionStatus,
     'executedEpoch': Bcs.u64(),
     'gasUsed': GasCostSummary,
-    'modifiedAtVersions': Bcs.vector(Bcs.tuple([SuiBcs.Address, Bcs.u64()])),
+    'modifiedAtVersions': Bcs.vector(
+      Bcs.struct('ModifiedAtVersion', {
+        'objectId': SuiBcs.Address,
+        'version': Bcs.u64(),
+      }),
+    ),
     'sharedObjects': Bcs.vector(SuiBcs.SuiObjectRef),
     'transactionDigest': SuiBcs.ObjectDigest,
-    'created': Bcs.vector(Bcs.tuple([SuiBcs.SuiObjectRef, SuiBcs.Owner])),
-    'mutated': Bcs.vector(Bcs.tuple([SuiBcs.SuiObjectRef, SuiBcs.Owner])),
-    'unwrapped': Bcs.vector(Bcs.tuple([SuiBcs.SuiObjectRef, SuiBcs.Owner])),
+    'created': Bcs.vector(ObjectReferenceWithOwner),
+    'mutated': Bcs.vector(ObjectReferenceWithOwner),
+    'unwrapped': Bcs.vector(ObjectReferenceWithOwner),
     'deleted': Bcs.vector(SuiBcs.SuiObjectRef),
     'unwrappedThenDeleted': Bcs.vector(SuiBcs.SuiObjectRef),
     'wrapped': Bcs.vector(SuiBcs.SuiObjectRef),
-    'gasObject': Bcs.tuple([SuiBcs.SuiObjectRef, SuiBcs.Owner]),
+    'gasObject': ObjectReferenceWithOwner,
     'eventsDigest': Bcs.option(SuiBcs.ObjectDigest),
     'dependencies': Bcs.vector(SuiBcs.ObjectDigest),
   });
 
-  static final VersionDigest = Bcs.tuple([Bcs.u64(), SuiBcs.ObjectDigest]);
+  static final VersionDigest = Bcs.struct('VersionDigest', {
+    'version': Bcs.u64(),
+    'digest': SuiBcs.ObjectDigest,
+  });
 
   static final ObjectIn = Bcs.enumeration('ObjectIn', {
     'NotExist': null,
-    'Exist': Bcs.tuple([VersionDigest, SuiBcs.Owner]),
+    // Rust nests `(VersionDigest, Owner)`; flat fields keep the bytes.
+    'Exist': Bcs.struct('ObjectInExist', {
+      'version': Bcs.u64(),
+      'digest': SuiBcs.ObjectDigest,
+      'owner': SuiBcs.Owner,
+    }),
   });
 
   static final AccumulatorAddress = Bcs.struct('AccumulatorAddress', {
@@ -212,9 +233,17 @@ class SuiEffects {
 
   static final AccumulatorValue = Bcs.enumeration('AccumulatorValue', {
     'Integer': Bcs.u64(),
-    'IntegerTuple': Bcs.tuple([Bcs.u64(), Bcs.u64()]),
+    'IntegerTuple': Bcs.struct('IntegerTuple', {
+      'first': Bcs.u64(),
+      'second': Bcs.u64(),
+    }),
     // Non-empty: must have >=1 element.
-    'EventDigest': Bcs.vector(Bcs.tuple([Bcs.u64(), SuiBcs.ObjectDigest])),
+    'EventDigest': Bcs.vector(
+      Bcs.struct('EventDigestEntry', {
+        'eventIndex': Bcs.u64(),
+        'digest': SuiBcs.ObjectDigest,
+      }),
+    ),
   });
 
   static final AccumulatorWriteV1 = Bcs.struct('AccumulatorWriteV1', {
@@ -225,7 +254,10 @@ class SuiEffects {
 
   static final ObjectOut = Bcs.enumeration('ObjectOut', {
     'NotExist': null,
-    'ObjectWrite': Bcs.tuple([SuiBcs.ObjectDigest, SuiBcs.Owner]),
+    'ObjectWrite': Bcs.struct('ObjectWrite', {
+      'digest': SuiBcs.ObjectDigest,
+      'owner': SuiBcs.Owner,
+    }),
     'PackageWrite': VersionDigest,
     'AccumulatorWriteV1': AccumulatorWriteV1,
   });
@@ -234,12 +266,6 @@ class SuiEffects {
     'None': null,
     'Created': null,
     'Deleted': null,
-  });
-
-  static final EffectsObjectChange = Bcs.struct('EffectsObjectChange', {
-    'inputState': ObjectIn,
-    'outputState': ObjectOut,
-    'idOperation': IDOperation,
   });
 
   static final UnchangedConsensusKind =
@@ -260,11 +286,20 @@ class SuiEffects {
     'eventsDigest': Bcs.option(SuiBcs.ObjectDigest),
     'dependencies': Bcs.vector(SuiBcs.ObjectDigest),
     'lamportVersion': Bcs.u64(),
+    // Rust pairs the ID with an `EffectsObjectChange`; flat fields keep the bytes.
     'changedObjects': Bcs.vector(
-      Bcs.tuple([SuiBcs.Address, EffectsObjectChange]),
+      Bcs.struct('ChangedObject', {
+        'objectId': SuiBcs.Address,
+        'inputState': ObjectIn,
+        'outputState': ObjectOut,
+        'idOperation': IDOperation,
+      }),
     ),
     'unchangedConsensusObjects': Bcs.vector(
-      Bcs.tuple([SuiBcs.Address, UnchangedConsensusKind]),
+      Bcs.struct('UnchangedConsensusObject', {
+        'objectId': SuiBcs.Address,
+        'kind': UnchangedConsensusKind,
+      }),
     ),
     'auxDataDigest': Bcs.option(SuiBcs.ObjectDigest),
   });

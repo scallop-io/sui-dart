@@ -112,15 +112,16 @@ class ErrorReason extends $pb.ProtobufEnum {
       ErrorReason._(4, _omitEnumNames ? '' : 'TRANSACTION_EXECUTION_FAILED');
 
   /// The request reads ledger data above what this server has indexed. The
-  /// `LedgerService` `List*` RPCs return this with `OUT_OF_RANGE` for a
-  /// descending query when:
-  /// - its `before` or `after` cursor names a position this server has not
-  ///   indexed.
-  /// - its `end_checkpoint`, which is exclusive, is above
-  ///   `firstUnavailableCheckpoint`, or, with `end_checkpoint` unset, its
-  ///   `start_checkpoint` is at or above `firstUnavailableCheckpoint`.
-  /// An ascending query never gets this error. Its `before` cursor and its
-  /// checkpoint range end at the latest indexed checkpoint, and an `after`
+  /// `LedgerService` `ListCheckpoints`, `ListTransactions` and `ListEvents`
+  /// RPCs return this with `OUT_OF_RANGE` for a descending query when its
+  /// `end_checkpoint`, which is exclusive, is above
+  /// `firstUnavailableCheckpoint`; when, with `end_checkpoint` unset, its
+  /// `start_checkpoint` is at or above `firstUnavailableCheckpoint`; or when
+  /// its range reaches the latest indexed checkpoint (`end_checkpoint` unset
+  /// or above `firstUnavailableCheckpoint`) and its `before` or `after` cursor
+  /// names a position this server has not indexed. An ascending query never
+  /// gets this error for its cursors or checkpoint range. Its range ends at
+  /// the latest indexed checkpoint, and when the range reaches it, an `after`
   /// cursor past it ends an empty response with `LEDGER_TIP` at the position
   /// that cursor resumes from.
   ///
@@ -130,9 +131,28 @@ class ErrorReason extends $pb.ProtobufEnum {
   /// server catches up, and a client may resend it unchanged after a delay. A
   /// cursor comes from a server that had indexed its position, so a request
   /// rejected for its cursor (`bound` is "cursor") is servable within the time
-  /// replicas take to catch up with each other. A checkpoint bound may name a
-  /// checkpoint the chain has not reached, so retrying it can wait
-  /// indefinitely.
+  /// replicas take to catch up with each other. Any other `bound` names a
+  /// checkpoint the caller chose, which the chain may not have reached.
+  ///
+  /// Requests pinned to a checkpoint by `at_checkpoint` return this with
+  /// `OUT_OF_RANGE` when that checkpoint is above the latest indexed
+  /// checkpoint.
+  ///
+  /// `BatchGetObjects` reports it only for the item with that `at_checkpoint`.
+  ///
+  /// `ListPackageVersions` follows these rules for its checkpoint range and
+  /// cursors; see `ListPackageVersionsRequest.options`. When it refuses a
+  /// cursor for the version the cursor names, `requestedCheckpoint` is
+  /// `firstUnavailableCheckpoint`; for a cursor from the listing of every
+  /// package, it is the publish checkpoint the cursor names.
+  ///
+  /// `ListObjectVersions` follows these rules for its checkpoint range and
+  /// cursors; see `ListObjectVersionsRequest`.
+  ///
+  /// `StateService` requests pinned to a checkpoint by `at_checkpoint` or by a
+  /// cursor return this with `OUT_OF_RANGE` when that checkpoint is above the
+  /// highest checkpoint the server can serve for state reads (`bound` is
+  /// "at_checkpoint" or "cursor").
   ///
   /// Example of an ErrorInfo for a descending query's `before` cursor at
   /// checkpoint 1205, sent to a server whose latest indexed checkpoint is 1199:
@@ -148,25 +168,60 @@ class ErrorReason extends $pb.ProtobufEnum {
   ///
   /// Metadata, with checkpoints as decimal strings:
   /// - `bound`: what reads above the indexed data: "cursor" for a `before` or
-  ///   `after` cursor, or the name of the request field, "start_checkpoint"
-  ///   or "end_checkpoint".
+  ///   `after` cursor, or the name of the request field, such as
+  ///   "start_checkpoint", "end_checkpoint" or "at_checkpoint".
   /// - `requestedCheckpoint`: the checkpoint recorded in the cursor, or the
-  ///   value of the request field.
+  ///   value of the request field. For a `ListObjectVersions` cursor refused
+  ///   by its version, it is `firstUnavailableCheckpoint`; for
+  ///   `ListObjectVersions` cursors refused by the checkpoints they record, it
+  ///   is the lowest of those checkpoints.
   /// - `firstUnavailableCheckpoint`: the lowest checkpoint this server has not
   ///   indexed, one above its latest indexed checkpoint, or "0" if it has
   ///   indexed none.
   static const ErrorReason ABOVE_LATEST_AVAILABLE =
       ErrorReason._(5, _omitEnumNames ? '' : 'ABOVE_LATEST_AVAILABLE');
 
-  /// The request needs ledger data this server has pruned. The
-  /// `LedgerService` `List*` RPCs return this with `OUT_OF_RANGE` when the
-  /// request's `start_checkpoint` or `after` cursor is below the lowest
-  /// checkpoint this server serves, when its checkpoint range ends at or below
-  /// that checkpoint, when a descending query with no lower bound of its own
-  /// reaches it, or when the server prunes data a query has not read yet. A
-  /// descending query that reaches the lowest checkpoint fails after it
-  /// streams every item at or above that checkpoint, and its last response
-  /// carries a watermark at that checkpoint.
+  /// The request needs ledger data this server has pruned. The `LedgerService`
+  /// `ListCheckpoints`, `ListTransactions` and `ListEvents` RPCs return this
+  /// with `OUT_OF_RANGE` when the start of their scan, set by
+  /// `start_checkpoint` or an `after` cursor, whichever is later, is below the
+  /// lowest checkpoint this server serves; when a request with neither has a
+  /// non-empty checkpoint range that ends at or below that checkpoint, or a
+  /// `before` cursor at or below it; when a descending query with no lower
+  /// bound of its own reaches it; or when the server prunes data a query has
+  /// not read yet. A descending query that reaches the lowest checkpoint fails
+  /// after it streams every item at or above that checkpoint, and its last
+  /// response carries a watermark at that checkpoint.
+  ///
+  /// `GetCheckpoint`, `GetTransaction` and `BatchGetTransactions` (for each
+  /// item) return this with `OUT_OF_RANGE` for a checkpoint, or a transaction
+  /// in a checkpoint, that the server can place below the lowest checkpoint it
+  /// serves; see their request docs. So do point reads whose request docs say
+  /// so.
+  ///
+  /// Requests pinned to a checkpoint by `at_checkpoint` return this with
+  /// `OUT_OF_RANGE` when that checkpoint is below the lowest checkpoint this
+  /// server serves.
+  ///
+  /// `BatchGetObjects` reports it only for the item with that `at_checkpoint`.
+  ///
+  /// `GetPackage` also returns this with `OUT_OF_RANGE` for a `version` this
+  /// server has pruned.
+  ///
+  /// `ListPackageVersions` also returns this with `OUT_OF_RANGE` on servers
+  /// that prune history; see `ListPackageVersionsRequest`. Its
+  /// `lowestAvailableCheckpoint` is the lowest `start_checkpoint` it accepts.
+  ///
+  /// `ListObjectVersions` returns this with `OUT_OF_RANGE` on servers that
+  /// prune history; see `ListObjectVersionsRequest`. Its
+  /// `lowestAvailableCheckpoint` is the lowest `start_checkpoint` the server
+  /// accepts.
+  ///
+  /// `StateService` requests pinned to a checkpoint by `at_checkpoint` or by a
+  /// cursor return this with `OUT_OF_RANGE` when that checkpoint is below the
+  /// server's retained checkpoint range for state reads, or, for methods that
+  /// load objects (`ListOwnedObjects`, `ListObjects`, `ListDynamicFields`),
+  /// below the server's object pruning floor.
   ///
   /// Pruned data does not come back, so the same request fails the same way
   /// on this server. A client can send it to a server that retains the data,
@@ -182,11 +237,117 @@ class ErrorReason extends $pb.ProtobufEnum {
   ///       }
   ///     }
   ///
-  /// Metadata:
-  /// - `lowestAvailableCheckpoint`: the lowest checkpoint this server serves,
-  ///   as a decimal string.
+  /// Metadata, as decimal strings:
+  /// - `lowestAvailableCheckpoint`: the lowest checkpoint this server serves.
   static const ErrorReason BELOW_EARLIEST_AVAILABLE =
       ErrorReason._(6, _omitEnumNames ? '' : 'BELOW_EARLIEST_AVAILABLE');
+
+  /// The object was deleted or wrapped at the version a `GetObject` request, or
+  /// a `BatchGetObjects` item, resolved to (see `GetObjectRequest`). Reported
+  /// with `NOT_FOUND`. Best effort: a server that cannot find the removal, for
+  /// example because it pruned it or keeps no record of removals, answers
+  /// `NOT_FOUND` without this reason, so its absence does not mean the object
+  /// never existed. A removal written after the request's `at_checkpoint` is
+  /// not visible to it. The object can come back at a higher version, by an
+  /// unwrap or by being created again under the same ID; the error describes
+  /// only the version the request resolved to. To find the transaction that
+  /// removed it, call `ListObjectVersions` with `start_version` set to
+  /// `removedVersion`, `end_version` one above it, and `transaction` in
+  /// `removal_read_mask`.
+  ///
+  /// Example of an ErrorInfo for an object deleted at version 42:
+  ///
+  ///     { "reason": "OBJECT_REMOVED",
+  ///       "domain": "sui.io",
+  ///       "metadata": {
+  ///         "removedVersion": "42",
+  ///         "removalKind": "DELETED"
+  ///       }
+  ///     }
+  ///
+  /// Metadata:
+  /// - `removedVersion`: the removal's version, as a decimal string.
+  /// - `removalKind`: `DELETED` or `WRAPPED`, an `ObjectRemoval.Kind` name.
+  static const ErrorReason OBJECT_REMOVED =
+      ErrorReason._(7, _omitEnumNames ? '' : 'OBJECT_REMOVED');
+
+  /// This server is not set up for the method, or for this kind of request on
+  /// a method it otherwise serves, for example a read at a checkpoint
+  /// (`GetObject` with `at_checkpoint`) on a server without RPC indexes.
+  /// Returned with `UNIMPLEMENTED`. The same request to the same server always
+  /// fails the same way: do not retry it there, send it to a server configured
+  /// to serve it. `UNIMPLEMENTED` without this reason comes from a server that
+  /// lacks the method, predates this reason, or does not attach it.
+  ///
+  /// Example of an ErrorInfo from a server without RPC indexes:
+  ///
+  ///     { "reason": "NOT_SERVED_HERE",
+  ///       "domain": "sui.io",
+  ///       "metadata": {
+  ///         "cause": "no_rpc_indexes"
+  ///       }
+  ///     }
+  ///
+  /// Metadata:
+  /// - `cause`: why this server does not serve the request: "no_rpc_indexes"
+  ///   (it does not keep the RPC indexes the request needs),
+  ///   "disabled_by_config" (its configuration turns the method or this kind
+  ///   of request off) or "uncertified_live_state" (its live state includes
+  ///   data the network has not certified yet, so it cannot serve the request
+  ///   at the requested finality level; send `x-sui-finality-level: executed`,
+  ///   or use a server whose live state is certified). More causes may be
+  ///   added.
+  static const ErrorReason NOT_SERVED_HERE =
+      ErrorReason._(8, _omitEnumNames ? '' : 'NOT_SERVED_HERE');
+
+  /// This server cannot serve the request now but will be able to, for example
+  /// while it starts or backfills history. Returned with `UNAVAILABLE`. Retry,
+  /// preferably on another replica.
+  ///
+  /// Example of an ErrorInfo from a server backfilling history restored from a
+  /// snapshot:
+  ///
+  ///     { "reason": "NOT_READY",
+  ///       "domain": "sui.io",
+  ///       "metadata": {
+  ///         "cause": "restore_backfill"
+  ///       }
+  ///     }
+  ///
+  /// Metadata:
+  /// - `cause`: the temporary state that stops the server, such as
+  ///   "index_empty" (its index holds no data yet), "restore_backfill" (it is
+  ///   backfilling history restored from a snapshot), "history_catching_up"
+  ///   (its indexes trail its live state), "checkpoint_unavailable" (the
+  ///   requested checkpoint lies within the server's retained checkpoint range
+  ///   for state reads, but this replica cannot serve it yet, for example while
+  ///   refilling after a restart), or "pruning_race" (an indexed object version
+  ///   could not be loaded during a checkpoint-pinned read). More causes may be
+  ///   added.
+  static const ErrorReason NOT_READY =
+      ErrorReason._(9, _omitEnumNames ? '' : 'NOT_READY');
+
+  /// The request needs an older version of an object that this server no
+  /// longer holds: the server keeps only the latest version of each object,
+  /// and a newer version has replaced the one requested. Returned with
+  /// `OUT_OF_RANGE`, for example by `GetObject` with a `version` below the
+  /// object's latest version and no `at_checkpoint`.
+  ///
+  /// The server has no checkpoint below which data is gone, so the error
+  /// carries no `lowestAvailableCheckpoint`. The version does not come back,
+  /// so the same request fails the same way on this server. A server that
+  /// keeps every version of each object, such as kv-rpc, may serve it.
+  ///
+  /// Example of an ErrorInfo for `GetObject` with `version` 5 of an object
+  /// whose latest version on this server is 8:
+  ///
+  ///     { "reason": "VERSION_NOT_RETAINED",
+  ///       "domain": "sui.io"
+  ///     }
+  ///
+  /// It carries no metadata.
+  static const ErrorReason VERSION_NOT_RETAINED =
+      ErrorReason._(10, _omitEnumNames ? '' : 'VERSION_NOT_RETAINED');
 
   static const $core.List<ErrorReason> values = <ErrorReason>[
     ERROR_REASON_UNKNOWN,
@@ -196,10 +357,14 @@ class ErrorReason extends $pb.ProtobufEnum {
     TRANSACTION_EXECUTION_FAILED,
     ABOVE_LATEST_AVAILABLE,
     BELOW_EARLIEST_AVAILABLE,
+    OBJECT_REMOVED,
+    NOT_SERVED_HERE,
+    NOT_READY,
+    VERSION_NOT_RETAINED,
   ];
 
   static final $core.List<ErrorReason?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 6);
+      $pb.ProtobufEnum.$_initByValueList(values, 10);
   static ErrorReason? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

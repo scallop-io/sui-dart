@@ -228,6 +228,11 @@ class EndOfEpochTransactionKind_Kind extends $pb.ProtobufEnum {
       FORWARDING_ADDRESS_REGISTRY_CREATE = EndOfEpochTransactionKind_Kind._(
           14, _omitEnumNames ? '' : 'FORWARDING_ADDRESS_REGISTRY_CREATE');
 
+  /// Create and initialize the coin regulation Freeze List object.
+  static const EndOfEpochTransactionKind_Kind FREEZE_LIST_CREATE =
+      EndOfEpochTransactionKind_Kind._(
+          15, _omitEnumNames ? '' : 'FREEZE_LIST_CREATE');
+
   static const $core.List<EndOfEpochTransactionKind_Kind> values =
       <EndOfEpochTransactionKind_Kind>[
     KIND_UNKNOWN,
@@ -245,10 +250,11 @@ class EndOfEpochTransactionKind_Kind extends $pb.ProtobufEnum {
     ADDRESS_ALIAS_STATE_CREATE,
     WRITE_ACCUMULATOR_STORAGE_COST,
     FORWARDING_ADDRESS_REGISTRY_CREATE,
+    FREEZE_LIST_CREATE,
   ];
 
   static final $core.List<EndOfEpochTransactionKind_Kind?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 14);
+      $pb.ProtobufEnum.$_initByValueList(values, 15);
   static EndOfEpochTransactionKind_Kind? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

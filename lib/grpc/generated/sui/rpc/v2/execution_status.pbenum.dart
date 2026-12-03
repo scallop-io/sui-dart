@@ -255,6 +255,11 @@ class ExecutionError_ExecutionErrorKind extends $pb.ProtobufEnum {
       ExecutionError_ExecutionErrorKind._(42,
           _omitEnumNames ? '' : 'NON_EXCLUSIVE_WRITE_INPUT_OBJECT_MODIFIED');
 
+  /// The consensus commit timestamp is after the transaction's max_timestamp.
+  static const ExecutionError_ExecutionErrorKind TRANSACTION_EXPIRED =
+      ExecutionError_ExecutionErrorKind._(
+          43, _omitEnumNames ? '' : 'TRANSACTION_EXPIRED');
+
   static const $core.List<ExecutionError_ExecutionErrorKind> values =
       <ExecutionError_ExecutionErrorKind>[
     EXECUTION_ERROR_KIND_UNKNOWN,
@@ -300,10 +305,11 @@ class ExecutionError_ExecutionErrorKind extends $pb.ProtobufEnum {
     INVALID_LINKAGE,
     INSUFFICIENT_FUNDS_FOR_WITHDRAW,
     NON_EXCLUSIVE_WRITE_INPUT_OBJECT_MODIFIED,
+    TRANSACTION_EXPIRED,
   ];
 
   static final $core.List<ExecutionError_ExecutionErrorKind?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 42);
+      $pb.ProtobufEnum.$_initByValueList(values, 43);
   static ExecutionError_ExecutionErrorKind? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

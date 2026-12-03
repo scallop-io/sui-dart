@@ -37,8 +37,9 @@ class MultiSigPublicKeyStruct {
 
   factory MultiSigPublicKeyStruct.fromJson(Map<String, dynamic> data) {
     var tmp = <PubkeyEnumWeightPair>[];
-    if (data["pk_map"] is Iterable) {
-      tmp = data["pk_map"]
+    final pkMap = data["pkMap"] ?? data["pk_map"];
+    if (pkMap is Iterable) {
+      tmp = pkMap
           .map<PubkeyEnumWeightPair>((x) => PubkeyEnumWeightPair.fromJson(x))
           .toList();
     }
@@ -48,7 +49,7 @@ class MultiSigPublicKeyStruct {
 
   Map<String, dynamic> toJson() {
     return {
-      "pk_map": pks.map((pk) => pk.toJson()).toList(),
+      "pkMap": pks.map((pk) => pk.toJson()).toList(),
       "threshold": threshold,
     };
   }
@@ -65,12 +66,21 @@ class MultiSigStruct {
     return MultiSigStruct(
       (data["sigs"] as List).map((e) => Map<String, dynamic>.of(e)).toList(),
       data["bitmap"],
-      MultiSigPublicKeyStruct.fromJson(data["multisig_pk"]),
+      MultiSigPublicKeyStruct.fromJson(
+        data["multisigPk"] ?? data["multisig_pk"],
+      ),
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {"sigs": sigs, "bitmap": bitmap, "multisig_pk": multisigPK};
+    final pk = multisigPK.toJson();
+    return {
+      "sigs": sigs,
+      "bitmap": bitmap,
+      "multisigPk": pk,
+      // Deprecated: use `multisigPk`.
+      "multisig_pk": {...pk, "pk_map": pk["pkMap"]},
+    };
   }
 }
 
@@ -327,7 +337,7 @@ class MultiSigPublicKey with PublicKey {
     final multisig = {
       "sigs": compressedSignatures,
       "bitmap": bitmap,
-      "multisig_pk": _multisigPublicKey.toJson(),
+      "multisigPk": _multisigPublicKey.toJson(),
     };
     final bytes = SuiBcs.MultiSig.serialize(
       multisig,

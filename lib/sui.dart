@@ -9,6 +9,9 @@ export 'builder/commands.dart';
 export 'builder/intents/coin_with_balance.dart';
 export 'builder/inputs.dart';
 export 'builder/transaction_resolver.dart';
+export 'builder/restricted_move_calls.dart';
+export 'builder/object_cache.dart';
+export 'builder/executor.dart';
 export 'cryptography/ed25519_keypair.dart';
 export 'cryptography/ed25519_publickey.dart';
 export 'cryptography/helper.dart';
@@ -31,6 +34,7 @@ export 'graphql/graphql_transport.dart';
 export 'graphql/sui_graphql_client.dart';
 export 'graphql/graphql_core_client.dart';
 export 'core/sui_core_client.dart';
+export 'core/ledger_stream.dart' hide comparePositions, streamFilterHash;
 export 'rpc/faucet_client.dart';
 export 'sui_account.dart';
 export 'sui_urls.dart';
@@ -40,7 +44,13 @@ export 'types/objects.dart';
 export 'types/common.dart';
 export 'types/faucet.dart';
 export 'utils/error.dart'
-    show FaucetError, FaucetRateLimitError, SimulationError;
+    show
+        FaucetError,
+        FaucetRateLimitError,
+        RetryReason,
+        SimulationError,
+        SuiClientError,
+        httpStatusReason;
 export 'types/transactions.dart';
 export 'zklogin/zklogin.dart';
 export 'multisig/multsig_publickey.dart';

@@ -2,7 +2,12 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:sui_dart/cryptography/intent.dart' show IntentScope;
+import 'package:sui_dart/builder/restricted_move_calls.dart';
 import 'package:sui_dart/builder/transaction.dart' as sui_dart show Transaction;
+import 'package:sui_dart/core/ledger_stream.dart'
+    show LedgerStreamOptions, StreamFrame;
+import 'package:sui_dart/core/sui_core_client.dart'
+    show AddressAliasLookup, AddressAliases, DynamicFieldLookup;
 import 'package:sui_dart/grpc/types.dart';
 
 import '../sui_urls.dart';
@@ -102,27 +107,108 @@ class SuiGraphQLClient {
         encodeVariables: (variables) => variables.toJson(),
       );
 
+  /// [restrictedMoveCalls] defaults to [DEFAULT_RESTRICTED_MOVE_CALLS]; `[]`
+  /// allows all. [endpoint] and [subscriptionUrl] must be absolute http(s)
+  /// URLs or paths starting with `/`. [subscriptionUrl] defaults to
+  /// [endpoint] plus `/subscriptions`.
   SuiGraphQLClient({
     required String endpoint,
+    String? subscriptionUrl,
     Dio? dio,
     Map<String, String> headers = const {},
-  }) : transport = GraphQLTransport(endpoint, dio: dio, headers: headers) {
+    List<String>? restrictedMoveCalls,
+  }) : transport = GraphQLTransport(endpoint, dio: dio, headers: headers),
+       subscriptionUrl = subscriptionUrl ?? _subscriptionUrlFor(endpoint),
+       restrictedMoveCalls = _restricted(restrictedMoveCalls) {
+    assertClientUrl(endpoint, 'SuiGraphQLClient endpoint');
+    assertClientUrl(this.subscriptionUrl, 'SuiGraphQLClient subscriptionUrl');
     core = GraphQLCoreClient(this);
   }
 
   SuiGraphQLClient.forNetwork(
     SuiNetwork network, {
+    String? subscriptionUrl,
     Dio? dio,
     Map<String, String> headers = const {},
-  }) : transport = GraphQLTransport(
-         SuiUrls.graphql(network),
+    List<String>? restrictedMoveCalls,
+  }) : this(
+         endpoint: SuiUrls.graphql(network),
+         subscriptionUrl: subscriptionUrl,
          dio: dio,
          headers: headers,
-       ) {
-    core = GraphQLCoreClient(this);
+         restrictedMoveCalls: restrictedMoveCalls,
+       );
+
+  final String subscriptionUrl;
+
+  static String _subscriptionUrlFor(String url) {
+    final suffixAt = url.indexOf(RegExp('[?#]'));
+    final path = suffixAt == -1 ? url : url.substring(0, suffixAt);
+    final suffix = suffixAt == -1 ? '' : url.substring(suffixAt);
+    final base = path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+    return '$base/subscriptions$suffix';
+  }
+
+  /// Does not reconnect; transport failures are [GraphQLRequestException]s.
+  /// Responses keep partial data and errors.
+  Stream<GraphQLResponse> subscribe(
+    String document, {
+    Map<String, dynamic>? variables,
+    String? operationName,
+    Map<String, dynamic>? extensions,
+  }) => transport.subscribe(
+    subscriptionUrl,
+    document,
+    variables: variables,
+    operationName: operationName,
+    extensions: extensions,
+  );
+
+  Stream<TypedGraphQLResponse<TData>> subscribeOperation<TData, TVariables>(
+    GraphQLOperation<TData, TVariables> operation,
+    TVariables variables, {
+    void Function()? onOpen,
+  }) {
+    final encoded = operation.encodeVariables(variables);
+    return transport
+        .subscribe(
+          subscriptionUrl,
+          operation.document,
+          variables: encoded.isEmpty ? null : encoded,
+          operationName: operation.operationName,
+          onOpen: onOpen,
+        )
+        .map((response) {
+          TData? data;
+          if (response.data != null) {
+            try {
+              data = operation.decodeData(response.data!);
+            } on Object catch (error) {
+              throw GraphQLResponseDecodingException(
+                operation.operationName,
+                error,
+              );
+            }
+          }
+          return TypedGraphQLResponse(
+            data: data,
+            errors: response.errors,
+            extensions: response.extensions,
+          );
+        });
+  }
+
+  static List<String> _restricted(List<String>? entries) {
+    final list = List<String>.unmodifiable(
+      entries ?? DEFAULT_RESTRICTED_MOVE_CALLS,
+    );
+    validateRestrictedMoveCalls(list);
+    return list;
   }
 
   final GraphQLTransport transport;
+
+  final List<String> restrictedMoveCalls;
 
   late final GraphQLCoreClient core;
 
@@ -331,6 +417,49 @@ class SuiGraphQLClient {
     );
   }
 
+  Future<Page<CheckpointResponse>> listCheckpoints({
+    String? after,
+    String? before,
+    QueryOrder? order,
+    int? limit,
+    int? startCheckpoint,
+    int? endCheckpoint,
+  }) {
+    return core.listCheckpoints(
+      after: after,
+      before: before,
+      order: order,
+      limit: limit,
+      startCheckpoint: startCheckpoint,
+      endCheckpoint: endCheckpoint,
+    );
+  }
+
+  Stream<StreamFrame<CheckpointResponse>> streamCheckpoints({
+    LedgerStreamOptions options = const LedgerStreamOptions(),
+    TransactionIncludeOptions? transactions,
+  }) => core.streamCheckpoints(options: options, transactions: transactions);
+
+  Stream<StreamFrame<TransactionResponse>> streamTransactions({
+    LedgerStreamOptions options = const LedgerStreamOptions(),
+    TransactionFilter? filter,
+    TransactionIncludeOptions? include,
+  }) => core.streamTransactions(
+    options: options,
+    filter: filter,
+    include: include,
+  );
+
+  Stream<StreamFrame<Event>> streamEvents({
+    LedgerStreamOptions options = const LedgerStreamOptions(),
+    EventFilter? filter,
+  }) => core.streamEvents(options: options, filter: filter);
+
+  Future<DynamicField> getDynamicField(
+    String parentId,
+    DynamicFieldName name,
+  ) => core.getDynamicField(parentId, name);
+
   Future<String> getReferenceGasPrice() {
     return core.getReferenceGasPrice();
   }
@@ -357,12 +486,34 @@ class SuiGraphQLClient {
     );
   }
 
+  Future<VerifySignatureResult> verifySignature(
+    String signature, {
+    required String address,
+    Object? personalMessage,
+    Uint8List? transaction,
+    bool checkAddressAliases = true,
+  }) {
+    return core.verifySignature(
+      signature,
+      address: address,
+      personalMessage: personalMessage,
+      transaction: transaction,
+      checkAddressAliases: checkAddressAliases,
+    );
+  }
+
+  Future<AddressAliases> getAddressAliases(String address) {
+    return core.getAddressAliases(address);
+  }
+
+  @Deprecated('Use verifySignature')
   Future<VerifySignatureResult> verifyZkLoginSignature(
     Uint8List bytes,
     String signature, {
-    String? address,
+    required String address,
     IntentScope intentScope = IntentScope.transactionData,
   }) {
+    // ignore: deprecated_member_use_from_same_package
     return core.verifyZkLoginSignature(
       bytes,
       signature,

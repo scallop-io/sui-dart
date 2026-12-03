@@ -54,6 +54,21 @@ class LedgerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$batchGetObjects, request, options: options);
   }
 
+  /// List one object's history: its live versions and the versions at which it
+  /// was deleted or wrapped, in ascending or descending version order, one per
+  /// response frame, paged by cursor.
+  ///
+  /// Servers that prune history, such as fullnodes, list the versions they
+  /// retain; see `ListObjectVersionsRequest`.
+  $grpc.ResponseStream<$0.ListObjectVersionsResponse> listObjectVersions(
+    $0.ListObjectVersionsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createStreamingCall(
+        _$listObjectVersions, $async.Stream.fromIterable([request]),
+        options: options);
+  }
+
   $grpc.ResponseFuture<$0.GetTransactionResponse> getTransaction(
     $0.GetTransactionRequest request, {
     $grpc.CallOptions? options,
@@ -80,6 +95,26 @@ class LedgerServiceClient extends $grpc.Client {
     $grpc.CallOptions? options,
   }) {
     return $createUnaryCall(_$getEpoch, request, options: options);
+  }
+
+  /// Get the protocol config of a protocol version.
+  ///
+  /// With `version` unset, it returns the config of the current protocol
+  /// version: on fullnodes, the version of their live system state; on kv-rpc,
+  /// the version in force at the highest checkpoint it has indexed. A
+  /// `version` above the current one fails with `NOT_FOUND`. kv-rpc also
+  /// answers `NOT_FOUND` for a version the chain skipped: a protocol upgrade
+  /// can advance the version by more than one, and a skipped version has no
+  /// config. Fullnodes compute configs from their own binary and serve every
+  /// version up to the current one.
+  ///
+  /// A server not set up to serve this method fails with `UNIMPLEMENTED` and
+  /// reason `NOT_SERVED_HERE`.
+  $grpc.ResponseFuture<$0.GetProtocolConfigResponse> getProtocolConfig(
+    $0.GetProtocolConfigRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getProtocolConfig, request, options: options);
   }
 
   /// List checkpoints matching the provided filters.
@@ -139,6 +174,11 @@ class LedgerServiceClient extends $grpc.Client {
           '/sui.rpc.v2.LedgerService/BatchGetObjects',
           ($0.BatchGetObjectsRequest value) => value.writeToBuffer(),
           $0.BatchGetObjectsResponse.fromBuffer);
+  static final _$listObjectVersions = $grpc.ClientMethod<
+          $0.ListObjectVersionsRequest, $0.ListObjectVersionsResponse>(
+      '/sui.rpc.v2.LedgerService/ListObjectVersions',
+      ($0.ListObjectVersionsRequest value) => value.writeToBuffer(),
+      $0.ListObjectVersionsResponse.fromBuffer);
   static final _$getTransaction =
       $grpc.ClientMethod<$0.GetTransactionRequest, $0.GetTransactionResponse>(
           '/sui.rpc.v2.LedgerService/GetTransaction',
@@ -159,6 +199,11 @@ class LedgerServiceClient extends $grpc.Client {
           '/sui.rpc.v2.LedgerService/GetEpoch',
           ($0.GetEpochRequest value) => value.writeToBuffer(),
           $0.GetEpochResponse.fromBuffer);
+  static final _$getProtocolConfig = $grpc.ClientMethod<
+          $0.GetProtocolConfigRequest, $0.GetProtocolConfigResponse>(
+      '/sui.rpc.v2.LedgerService/GetProtocolConfig',
+      ($0.GetProtocolConfigRequest value) => value.writeToBuffer(),
+      $0.GetProtocolConfigResponse.fromBuffer);
   static final _$listCheckpoints =
       $grpc.ClientMethod<$0.ListCheckpointsRequest, $0.ListCheckpointsResponse>(
           '/sui.rpc.v2.LedgerService/ListCheckpoints',
@@ -206,6 +251,15 @@ abstract class LedgerServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.BatchGetObjectsRequest.fromBuffer(value),
         ($0.BatchGetObjectsResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.ListObjectVersionsRequest,
+            $0.ListObjectVersionsResponse>(
+        'ListObjectVersions',
+        listObjectVersions_Pre,
+        false,
+        true,
+        ($core.List<$core.int> value) =>
+            $0.ListObjectVersionsRequest.fromBuffer(value),
+        ($0.ListObjectVersionsResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.GetTransactionRequest,
             $0.GetTransactionResponse>(
         'GetTransaction',
@@ -240,6 +294,15 @@ abstract class LedgerServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.GetEpochRequest.fromBuffer(value),
         ($0.GetEpochResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetProtocolConfigRequest,
+            $0.GetProtocolConfigResponse>(
+        'GetProtocolConfig',
+        getProtocolConfig_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetProtocolConfigRequest.fromBuffer(value),
+        ($0.GetProtocolConfigResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.ListCheckpointsRequest,
             $0.ListCheckpointsResponse>(
         'ListCheckpoints',
@@ -293,6 +356,15 @@ abstract class LedgerServiceBase extends $grpc.Service {
   $async.Future<$0.BatchGetObjectsResponse> batchGetObjects(
       $grpc.ServiceCall call, $0.BatchGetObjectsRequest request);
 
+  $async.Stream<$0.ListObjectVersionsResponse> listObjectVersions_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.ListObjectVersionsRequest> $request) async* {
+    yield* listObjectVersions($call, await $request);
+  }
+
+  $async.Stream<$0.ListObjectVersionsResponse> listObjectVersions(
+      $grpc.ServiceCall call, $0.ListObjectVersionsRequest request);
+
   $async.Future<$0.GetTransactionResponse> getTransaction_Pre(
       $grpc.ServiceCall $call,
       $async.Future<$0.GetTransactionRequest> $request) async {
@@ -327,6 +399,15 @@ abstract class LedgerServiceBase extends $grpc.Service {
 
   $async.Future<$0.GetEpochResponse> getEpoch(
       $grpc.ServiceCall call, $0.GetEpochRequest request);
+
+  $async.Future<$0.GetProtocolConfigResponse> getProtocolConfig_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetProtocolConfigRequest> $request) async {
+    return getProtocolConfig($call, await $request);
+  }
+
+  $async.Future<$0.GetProtocolConfigResponse> getProtocolConfig(
+      $grpc.ServiceCall call, $0.GetProtocolConfigRequest request);
 
   $async.Stream<$0.ListCheckpointsResponse> listCheckpoints_Pre(
       $grpc.ServiceCall $call,

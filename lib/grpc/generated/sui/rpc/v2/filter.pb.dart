@@ -1066,6 +1066,602 @@ class PackageWriteFilter extends $pb.GeneratedMessage {
   static PackageWriteFilter? _defaultInstance;
 }
 
+/// DNF filter for objects: any term may match, and each term is an AND of
+/// signed literals. Every predicate constrains the object's Move type, which
+/// is the leading sort key of the index the service lists from, so the
+/// service seeks past runs of non-matching objects instead of reading them.
+/// A term may contain only negated literals, e.g. "every type except
+/// `0x2::coin::Coin`".
+/// An absent filter matches everything. A present filter must have at least one
+/// term, and every term at least one literal.
+class ObjectFilter extends $pb.GeneratedMessage {
+  factory ObjectFilter({
+    $core.Iterable<ObjectTerm>? terms,
+  }) {
+    final result = create();
+    if (terms != null) result.terms.addAll(terms);
+    return result;
+  }
+
+  ObjectFilter._();
+
+  factory ObjectFilter.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ObjectFilter.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ObjectFilter',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..pPM<ObjectTerm>(1, _omitFieldNames ? '' : 'terms',
+        subBuilder: ObjectTerm.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectFilter clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectFilter copyWith(void Function(ObjectFilter) updates) =>
+      super.copyWith((message) => updates(message as ObjectFilter))
+          as ObjectFilter;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ObjectFilter create() => ObjectFilter._();
+  @$core.override
+  ObjectFilter createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ObjectFilter getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ObjectFilter>(create);
+  static ObjectFilter? _defaultInstance;
+
+  /// Terms are ORed together.
+  @$pb.TagNumber(1)
+  $pb.PbList<ObjectTerm> get terms => $_getList(0);
+}
+
+/// One conjunction in an object DNF filter.
+class ObjectTerm extends $pb.GeneratedMessage {
+  factory ObjectTerm({
+    $core.Iterable<ObjectLiteral>? literals,
+  }) {
+    final result = create();
+    if (literals != null) result.literals.addAll(literals);
+    return result;
+  }
+
+  ObjectTerm._();
+
+  factory ObjectTerm.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ObjectTerm.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ObjectTerm',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..pPM<ObjectLiteral>(1, _omitFieldNames ? '' : 'literals',
+        subBuilder: ObjectLiteral.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectTerm clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectTerm copyWith(void Function(ObjectTerm) updates) =>
+      super.copyWith((message) => updates(message as ObjectTerm)) as ObjectTerm;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ObjectTerm create() => ObjectTerm._();
+  @$core.override
+  ObjectTerm createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ObjectTerm getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ObjectTerm>(create);
+  static ObjectTerm? _defaultInstance;
+
+  /// Literals are ANDed together.
+  @$pb.TagNumber(1)
+  $pb.PbList<ObjectLiteral> get literals => $_getList(0);
+}
+
+enum ObjectLiteral_Predicate { objectType, notSet }
+
+/// One signed object predicate literal: a predicate, optionally negated.
+class ObjectLiteral extends $pb.GeneratedMessage {
+  factory ObjectLiteral({
+    $core.bool? negated,
+    ObjectTypeFilter? objectType,
+  }) {
+    final result = create();
+    if (negated != null) result.negated = negated;
+    if (objectType != null) result.objectType = objectType;
+    return result;
+  }
+
+  ObjectLiteral._();
+
+  factory ObjectLiteral.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ObjectLiteral.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static const $core.Map<$core.int, ObjectLiteral_Predicate>
+      _ObjectLiteral_PredicateByTag = {
+    2: ObjectLiteral_Predicate.objectType,
+    0: ObjectLiteral_Predicate.notSet
+  };
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ObjectLiteral',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..oo(0, [2])
+    ..aOB(1, _omitFieldNames ? '' : 'negated')
+    ..aOM<ObjectTypeFilter>(2, _omitFieldNames ? '' : 'objectType',
+        subBuilder: ObjectTypeFilter.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectLiteral clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectLiteral copyWith(void Function(ObjectLiteral) updates) =>
+      super.copyWith((message) => updates(message as ObjectLiteral))
+          as ObjectLiteral;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ObjectLiteral create() => ObjectLiteral._();
+  @$core.override
+  ObjectLiteral createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ObjectLiteral getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ObjectLiteral>(create);
+  static ObjectLiteral? _defaultInstance;
+
+  @$pb.TagNumber(2)
+  ObjectLiteral_Predicate whichPredicate() =>
+      _ObjectLiteral_PredicateByTag[$_whichOneof(0)]!;
+  @$pb.TagNumber(2)
+  void clearPredicate() => $_clearField($_whichOneof(0));
+
+  /// When true, the literal matches objects that the predicate does *not*
+  /// match.
+  @$pb.TagNumber(1)
+  $core.bool get negated => $_getBF(0);
+  @$pb.TagNumber(1)
+  set negated($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasNegated() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearNegated() => $_clearField(1);
+
+  /// Match objects whose Move type matches the specified filter.
+  @$pb.TagNumber(2)
+  ObjectTypeFilter get objectType => $_getN(1);
+  @$pb.TagNumber(2)
+  set objectType(ObjectTypeFilter value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasObjectType() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearObjectType() => $_clearField(2);
+  @$pb.TagNumber(2)
+  ObjectTypeFilter ensureObjectType() => $_ensure(1);
+}
+
+/// Match by an object's Move struct type, specified as a Move type string.
+///
+/// Specificity levels:
+///   "0xaddr"                              -> matches objects whose type is defined at this address
+///   "0xaddr::module"                      -> matches objects whose type is in this module
+///   "0xaddr::module::Name"                -> matches objects with this type name (any instantiation)
+///   "0xaddr::module::Name<T1, T2>"        -> matches objects with this exact generic instantiation
+///
+/// The address is the one in the type's canonical form: the package that first
+/// defined the type, not the package version that created the object.
+class ObjectTypeFilter extends $pb.GeneratedMessage {
+  factory ObjectTypeFilter({
+    $core.String? objectType,
+  }) {
+    final result = create();
+    if (objectType != null) result.objectType = objectType;
+    return result;
+  }
+
+  ObjectTypeFilter._();
+
+  factory ObjectTypeFilter.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ObjectTypeFilter.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ObjectTypeFilter',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'objectType')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectTypeFilter clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ObjectTypeFilter copyWith(void Function(ObjectTypeFilter) updates) =>
+      super.copyWith((message) => updates(message as ObjectTypeFilter))
+          as ObjectTypeFilter;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ObjectTypeFilter create() => ObjectTypeFilter._();
+  @$core.override
+  ObjectTypeFilter createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ObjectTypeFilter getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ObjectTypeFilter>(create);
+  static ObjectTypeFilter? _defaultInstance;
+
+  /// Required. Move type string of the form
+  /// `address[::module[::Name[<type_params>]]]`.
+  @$pb.TagNumber(1)
+  $core.String get objectType => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set objectType($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasObjectType() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearObjectType() => $_clearField(1);
+}
+
+/// DNF filter for the dynamic fields of a parent: any term may match, and each
+/// term is an AND of signed literals. Every predicate constrains the type of
+/// the field object (`0x2::dynamic_field::Field<Name, Value>`), which is the
+/// leading sort key of the index the service lists from, so the service seeks
+/// past runs of non-matching fields instead of reading them. A term may
+/// contain only negated literals.
+/// An absent filter matches every object the parent owns; when the parent is
+/// the `Field` object of a dynamic object field, that includes the field's
+/// value object. A present filter matches only `Field` objects, and must have
+/// at least one term, and every term at least one literal.
+class DynamicFieldFilter extends $pb.GeneratedMessage {
+  factory DynamicFieldFilter({
+    $core.Iterable<DynamicFieldTerm>? terms,
+  }) {
+    final result = create();
+    if (terms != null) result.terms.addAll(terms);
+    return result;
+  }
+
+  DynamicFieldFilter._();
+
+  factory DynamicFieldFilter.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DynamicFieldFilter.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DynamicFieldFilter',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..pPM<DynamicFieldTerm>(1, _omitFieldNames ? '' : 'terms',
+        subBuilder: DynamicFieldTerm.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicFieldFilter clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicFieldFilter copyWith(void Function(DynamicFieldFilter) updates) =>
+      super.copyWith((message) => updates(message as DynamicFieldFilter))
+          as DynamicFieldFilter;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DynamicFieldFilter create() => DynamicFieldFilter._();
+  @$core.override
+  DynamicFieldFilter createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static DynamicFieldFilter getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DynamicFieldFilter>(create);
+  static DynamicFieldFilter? _defaultInstance;
+
+  /// Terms are ORed together.
+  @$pb.TagNumber(1)
+  $pb.PbList<DynamicFieldTerm> get terms => $_getList(0);
+}
+
+/// One conjunction in a dynamic field DNF filter.
+class DynamicFieldTerm extends $pb.GeneratedMessage {
+  factory DynamicFieldTerm({
+    $core.Iterable<DynamicFieldLiteral>? literals,
+  }) {
+    final result = create();
+    if (literals != null) result.literals.addAll(literals);
+    return result;
+  }
+
+  DynamicFieldTerm._();
+
+  factory DynamicFieldTerm.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DynamicFieldTerm.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DynamicFieldTerm',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..pPM<DynamicFieldLiteral>(1, _omitFieldNames ? '' : 'literals',
+        subBuilder: DynamicFieldLiteral.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicFieldTerm clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicFieldTerm copyWith(void Function(DynamicFieldTerm) updates) =>
+      super.copyWith((message) => updates(message as DynamicFieldTerm))
+          as DynamicFieldTerm;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DynamicFieldTerm create() => DynamicFieldTerm._();
+  @$core.override
+  DynamicFieldTerm createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static DynamicFieldTerm getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DynamicFieldTerm>(create);
+  static DynamicFieldTerm? _defaultInstance;
+
+  /// Literals are ANDed together.
+  @$pb.TagNumber(1)
+  $pb.PbList<DynamicFieldLiteral> get literals => $_getList(0);
+}
+
+enum DynamicFieldLiteral_Predicate { nameType, dynamicObjectField, notSet }
+
+/// One signed dynamic field predicate literal: a predicate, optionally negated.
+class DynamicFieldLiteral extends $pb.GeneratedMessage {
+  factory DynamicFieldLiteral({
+    $core.bool? negated,
+    DynamicFieldNameTypeFilter? nameType,
+    DynamicObjectFieldFilter? dynamicObjectField,
+  }) {
+    final result = create();
+    if (negated != null) result.negated = negated;
+    if (nameType != null) result.nameType = nameType;
+    if (dynamicObjectField != null)
+      result.dynamicObjectField = dynamicObjectField;
+    return result;
+  }
+
+  DynamicFieldLiteral._();
+
+  factory DynamicFieldLiteral.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DynamicFieldLiteral.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static const $core.Map<$core.int, DynamicFieldLiteral_Predicate>
+      _DynamicFieldLiteral_PredicateByTag = {
+    2: DynamicFieldLiteral_Predicate.nameType,
+    3: DynamicFieldLiteral_Predicate.dynamicObjectField,
+    0: DynamicFieldLiteral_Predicate.notSet
+  };
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DynamicFieldLiteral',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..oo(0, [2, 3])
+    ..aOB(1, _omitFieldNames ? '' : 'negated')
+    ..aOM<DynamicFieldNameTypeFilter>(2, _omitFieldNames ? '' : 'nameType',
+        subBuilder: DynamicFieldNameTypeFilter.create)
+    ..aOM<DynamicObjectFieldFilter>(
+        3, _omitFieldNames ? '' : 'dynamicObjectField',
+        subBuilder: DynamicObjectFieldFilter.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicFieldLiteral clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicFieldLiteral copyWith(void Function(DynamicFieldLiteral) updates) =>
+      super.copyWith((message) => updates(message as DynamicFieldLiteral))
+          as DynamicFieldLiteral;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DynamicFieldLiteral create() => DynamicFieldLiteral._();
+  @$core.override
+  DynamicFieldLiteral createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static DynamicFieldLiteral getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DynamicFieldLiteral>(create);
+  static DynamicFieldLiteral? _defaultInstance;
+
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  DynamicFieldLiteral_Predicate whichPredicate() =>
+      _DynamicFieldLiteral_PredicateByTag[$_whichOneof(0)]!;
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  void clearPredicate() => $_clearField($_whichOneof(0));
+
+  /// When true, the literal matches dynamic fields that the predicate does
+  /// *not* match.
+  @$pb.TagNumber(1)
+  $core.bool get negated => $_getBF(0);
+  @$pb.TagNumber(1)
+  set negated($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasNegated() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearNegated() => $_clearField(1);
+
+  /// Match dynamic fields whose name type matches the specified filter.
+  @$pb.TagNumber(2)
+  DynamicFieldNameTypeFilter get nameType => $_getN(1);
+  @$pb.TagNumber(2)
+  set nameType(DynamicFieldNameTypeFilter value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasNameType() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearNameType() => $_clearField(2);
+  @$pb.TagNumber(2)
+  DynamicFieldNameTypeFilter ensureNameType() => $_ensure(1);
+
+  /// Match dynamic object fields (added with `0x2::dynamic_object_field`).
+  /// Negate it to match only dynamic fields whose value is stored inline
+  /// (added with `0x2::dynamic_field`).
+  @$pb.TagNumber(3)
+  DynamicObjectFieldFilter get dynamicObjectField => $_getN(2);
+  @$pb.TagNumber(3)
+  set dynamicObjectField(DynamicObjectFieldFilter value) =>
+      $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDynamicObjectField() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDynamicObjectField() => $_clearField(3);
+  @$pb.TagNumber(3)
+  DynamicObjectFieldFilter ensureDynamicObjectField() => $_ensure(2);
+}
+
+/// Match by the type of a dynamic field's name: the type reported in
+/// `DynamicField.name.name`. For a dynamic object field this is the name type
+/// passed to `0x2::dynamic_object_field::add`, not the
+/// `0x2::dynamic_object_field::Wrapper` it is stored in, so one filter matches
+/// both kinds of field.
+///
+/// A struct type accepts the specificity levels of `ObjectTypeFilter`:
+///   "0xaddr"                              -> matches names whose type is defined at this address
+///   "0xaddr::module"                      -> matches names whose type is in this module
+///   "0xaddr::module::Name"                -> matches names with this type name (any instantiation)
+///   "0xaddr::module::Name<T1, T2>"        -> matches names with this exact generic instantiation
+/// Any other type, e.g. `u64`, `address` or `vector<u8>`, matches exactly.
+///
+/// There is no filter on the value type: a dynamic object field's value type
+/// is the type of its child object, which the index does not record.
+class DynamicFieldNameTypeFilter extends $pb.GeneratedMessage {
+  factory DynamicFieldNameTypeFilter({
+    $core.String? nameType,
+  }) {
+    final result = create();
+    if (nameType != null) result.nameType = nameType;
+    return result;
+  }
+
+  DynamicFieldNameTypeFilter._();
+
+  factory DynamicFieldNameTypeFilter.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DynamicFieldNameTypeFilter.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DynamicFieldNameTypeFilter',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'nameType')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicFieldNameTypeFilter clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicFieldNameTypeFilter copyWith(
+          void Function(DynamicFieldNameTypeFilter) updates) =>
+      super.copyWith(
+              (message) => updates(message as DynamicFieldNameTypeFilter))
+          as DynamicFieldNameTypeFilter;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DynamicFieldNameTypeFilter create() => DynamicFieldNameTypeFilter._();
+  @$core.override
+  DynamicFieldNameTypeFilter createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static DynamicFieldNameTypeFilter getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DynamicFieldNameTypeFilter>(create);
+  static DynamicFieldNameTypeFilter? _defaultInstance;
+
+  /// Required. Move type string: a struct type at one of the levels above, or
+  /// a complete non-struct type.
+  @$pb.TagNumber(1)
+  $core.String get nameType => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set nameType($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasNameType() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearNameType() => $_clearField(1);
+}
+
+/// Match dynamic object fields.
+class DynamicObjectFieldFilter extends $pb.GeneratedMessage {
+  factory DynamicObjectFieldFilter() => create();
+
+  DynamicObjectFieldFilter._();
+
+  factory DynamicObjectFieldFilter.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DynamicObjectFieldFilter.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DynamicObjectFieldFilter',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'sui.rpc.v2'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicObjectFieldFilter clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DynamicObjectFieldFilter copyWith(
+          void Function(DynamicObjectFieldFilter) updates) =>
+      super.copyWith((message) => updates(message as DynamicObjectFieldFilter))
+          as DynamicObjectFieldFilter;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DynamicObjectFieldFilter create() => DynamicObjectFieldFilter._();
+  @$core.override
+  DynamicObjectFieldFilter createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static DynamicObjectFieldFilter getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DynamicObjectFieldFilter>(create);
+  static DynamicObjectFieldFilter? _defaultInstance;
+}
+
 const $core.bool _omitFieldNames =
     $core.bool.fromEnvironment('protobuf.omit_field_names');
 const $core.bool _omitMessageNames =

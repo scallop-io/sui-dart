@@ -21,25 +21,20 @@ export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
 
 export 'query_options.pbenum.dart';
 
-/// Cursor-bounded query options.
+/// Cursor-bounded options for a listing request.
 ///
-/// `after` and `before` are canonical ledger-position bounds, not
-/// ordering-relative cursors. `after` always excludes items at or below that
-/// cursor, and `before` always excludes items at or above that cursor. Ordering
-/// only controls the order of returned items within the resulting open interval.
+/// `after` and `before` are opaque, exclusive bounds in the listing's canonical
+/// order. `after` always excludes items at or below that cursor, and `before`
+/// always excludes items at or above that cursor. Their meaning does not depend
+/// on `ordering`, which only sets the order of results within the bounded
+/// interval.
 ///
-/// When a request also specifies a checkpoint range, cursor bounds and
-/// checkpoint bounds compose by intersection: results come only from ledger
-/// positions inside both. Checkpoint bounds are likewise canonical and
-/// ordering-independent.
+/// Other range fields on the request, such as checkpoint or version bounds,
+/// compose with the cursor bounds by intersection: results come only from
+/// inside both.
 ///
-/// For example, with `after = A`, `before = B`, `ordering = DESCENDING`, and
-/// `limit = N`, the response contains up to N matching items in descending
-/// order from the interval `(A, B)`. If the response ends with
-/// `QUERY_END_REASON_ITEM_LIMIT`, resume by keeping `after = A` and setting
-/// `before` to the last `Watermark.cursor` received. That cursor is the
-/// lowest position reached in ledger order, so it becomes the next exclusive
-/// upper bound.
+/// Each method sets its own `limit` default and maximum and documents how to
+/// resume.
 class QueryOptions extends $pb.GeneratedMessage {
   factory QueryOptions({
     $core.int? limit,
@@ -97,7 +92,7 @@ class QueryOptions extends $pb.GeneratedMessage {
   static QueryOptions? _defaultInstance;
 
   /// The maximum number of items to return. Each method applies its own default
-  /// and maximum. QueryEnd does not count against this limit.
+  /// and maximum.
   @$pb.TagNumber(1)
   $core.int get limit => $_getIZ(0);
   @$pb.TagNumber(1)
@@ -108,7 +103,7 @@ class QueryOptions extends $pb.GeneratedMessage {
   void clearLimit() => $_clearField(1);
 
   /// Opaque exclusive lower bound. Results must be strictly after this cursor in
-  /// canonical ledger order.
+  /// the listing's canonical order.
   @$pb.TagNumber(2)
   $core.List<$core.int> get after => $_getN(1);
   @$pb.TagNumber(2)
@@ -119,7 +114,7 @@ class QueryOptions extends $pb.GeneratedMessage {
   void clearAfter() => $_clearField(2);
 
   /// Opaque exclusive upper bound. Results must be strictly before this cursor
-  /// in canonical ledger order.
+  /// in the listing's canonical order.
   @$pb.TagNumber(3)
   $core.List<$core.int> get before => $_getN(2);
   @$pb.TagNumber(3)
@@ -274,6 +269,14 @@ class LedgerPosition extends $pb.GeneratedMessage {
 /// index incremented, or end a page before it at its key. In both cases pass
 /// `cursor` as `options.after` with a start and as `options.before` with an
 /// end.
+///
+/// For example, with `after = A`, `before = B`, `ordering = DESCENDING`, and
+/// `limit = N`, the response contains up to N matching items in descending
+/// order from the interval `(A, B)`. If the response ends with
+/// `QUERY_END_REASON_ITEM_LIMIT`, resume by keeping `after = A` and setting
+/// `before` to the last `Watermark.cursor` received. That cursor is the
+/// lowest position reached in ledger order, so it becomes the next exclusive
+/// upper bound.
 class Watermark extends $pb.GeneratedMessage {
   factory Watermark({
     $core.List<$core.int>? cursor,
@@ -351,10 +354,12 @@ class Watermark extends $pb.GeneratedMessage {
   /// interval at checkpoints `>= checkpoint`. This boundary never regresses in
   /// the scan direction, but it may repeat while the cursor advances.
   ///
-  /// Unset until the scan's first checkpoint is fully covered. For example, a
-  /// scan resumed from a cursor that lands mid-checkpoint leaves this unset
-  /// until the next checkpoint boundary in the scan direction is fully covered.
-  /// A watermark still has a valid resume cursor while this field is unset.
+  /// A starting cursor vouches for what precedes it: a scan resumed from an
+  /// `after` cursor in checkpoint `c` may report `c - 1` from its first frame,
+  /// and a descending scan resumed from a `before` cursor in `c` may report
+  /// `c + 1`. Otherwise this is unset until the scan's first checkpoint is
+  /// fully covered. A watermark still has a valid resume cursor while this
+  /// field is unset.
   @$pb.TagNumber(2)
   $fixnum.Int64 get checkpoint => $_getI64(1);
   @$pb.TagNumber(2)
@@ -397,11 +402,17 @@ class Watermark extends $pb.GeneratedMessage {
 
 /// Marker for the final frame of a successful query stream. Every successful
 /// stream sets `QueryEnd` on exactly one frame, after which no further frames
-/// are sent. That frame always carries the final watermark. For `ItemLimit`, it
-/// also carries the final matching item; for every other reason it carries no
-/// item. A ScanLimit terminal watermark may repeat the previous frame's cursor
-/// when its authoritative scan frontier was already emitted; this does not
-/// repeat an item.
+/// are sent. On streams whose frames carry a `Watermark`, that frame always
+/// carries the final watermark. For `ItemLimit`, it also carries the final
+/// matching item; for every other reason it carries no item. A ScanLimit
+/// terminal watermark may repeat the previous frame's cursor when its
+/// authoritative scan frontier was already emitted; this does not repeat an
+/// item.
+///
+/// `QueryEnd` marks a frame; it is not an item, and it does not count against
+/// `QueryOptions.limit`. A paged unary listing sets `QueryEnd` on every
+/// response, alongside that page's items; the rules above about the final
+/// frame and its item apply to streams.
 ///
 /// A stream that fails or is cancelled terminates with a gRPC status and does
 /// not send `QueryEnd`.

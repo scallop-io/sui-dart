@@ -342,17 +342,28 @@ const GetBalanceRequest$json = {
       '10': 'coinType',
       '17': true
     },
+    {
+      '1': 'at_checkpoint',
+      '3': 3,
+      '4': 1,
+      '5': 4,
+      '9': 2,
+      '10': 'atCheckpoint',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_owner'},
     {'1': '_coin_type'},
+    {'1': '_at_checkpoint'},
   ],
 };
 
 /// Descriptor for `GetBalanceRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List getBalanceRequestDescriptor = $convert.base64Decode(
     'ChFHZXRCYWxhbmNlUmVxdWVzdBIZCgVvd25lchgBIAEoCUgAUgVvd25lcogBARIgCgljb2luX3'
-    'R5cGUYAiABKAlIAVIIY29pblR5cGWIAQFCCAoGX293bmVyQgwKCl9jb2luX3R5cGU=');
+    'R5cGUYAiABKAlIAVIIY29pblR5cGWIAQESKAoNYXRfY2hlY2twb2ludBgDIAEoBEgCUgxhdENo'
+    'ZWNrcG9pbnSIAQFCCAoGX293bmVyQgwKCl9jb2luX3R5cGVCEAoOX2F0X2NoZWNrcG9pbnQ=');
 
 @$core.Deprecated('Use getBalanceResponseDescriptor instead')
 const GetBalanceResponse$json = {
@@ -379,6 +390,48 @@ final $typed_data.Uint8List getBalanceResponseDescriptor = $convert.base64Decode
     'ChJHZXRCYWxhbmNlUmVzcG9uc2USMgoHYmFsYW5jZRgBIAEoCzITLnN1aS5ycGMudjIuQmFsYW'
     '5jZUgAUgdiYWxhbmNliAEBQgoKCF9iYWxhbmNl');
 
+@$core.Deprecated('Use batchGetBalancesRequestDescriptor instead')
+const BatchGetBalancesRequest$json = {
+  '1': 'BatchGetBalancesRequest',
+  '2': [
+    {
+      '1': 'requests',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.sui.rpc.v2.GetBalanceRequest',
+      '10': 'requests'
+    },
+  ],
+};
+
+/// Descriptor for `BatchGetBalancesRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List batchGetBalancesRequestDescriptor =
+    $convert.base64Decode(
+        'ChdCYXRjaEdldEJhbGFuY2VzUmVxdWVzdBI5CghyZXF1ZXN0cxgBIAMoCzIdLnN1aS5ycGMudj'
+        'IuR2V0QmFsYW5jZVJlcXVlc3RSCHJlcXVlc3Rz');
+
+@$core.Deprecated('Use batchGetBalancesResponseDescriptor instead')
+const BatchGetBalancesResponse$json = {
+  '1': 'BatchGetBalancesResponse',
+  '2': [
+    {
+      '1': 'balances',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.sui.rpc.v2.Balance',
+      '10': 'balances'
+    },
+  ],
+};
+
+/// Descriptor for `BatchGetBalancesResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List batchGetBalancesResponseDescriptor =
+    $convert.base64Decode(
+        'ChhCYXRjaEdldEJhbGFuY2VzUmVzcG9uc2USLwoIYmFsYW5jZXMYASADKAsyEy5zdWkucnBjLn'
+        'YyLkJhbGFuY2VSCGJhbGFuY2Vz');
+
 @$core.Deprecated('Use listBalancesRequestDescriptor instead')
 const ListBalancesRequest$json = {
   '1': 'ListBalancesRequest',
@@ -402,11 +455,32 @@ const ListBalancesRequest$json = {
       '10': 'pageToken',
       '17': true
     },
+    {
+      '1': 'options',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryOptions',
+      '9': 3,
+      '10': 'options',
+      '17': true
+    },
+    {
+      '1': 'at_checkpoint',
+      '3': 5,
+      '4': 1,
+      '5': 4,
+      '9': 4,
+      '10': 'atCheckpoint',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_owner'},
     {'1': '_page_size'},
     {'1': '_page_token'},
+    {'1': '_options'},
+    {'1': '_at_checkpoint'},
   ],
 };
 
@@ -414,7 +488,10 @@ const ListBalancesRequest$json = {
 final $typed_data.Uint8List listBalancesRequestDescriptor = $convert.base64Decode(
     'ChNMaXN0QmFsYW5jZXNSZXF1ZXN0EhkKBW93bmVyGAEgASgJSABSBW93bmVyiAEBEiAKCXBhZ2'
     'Vfc2l6ZRgCIAEoDUgBUghwYWdlU2l6ZYgBARIiCgpwYWdlX3Rva2VuGAMgASgMSAJSCXBhZ2VU'
-    'b2tlbogBAUIICgZfb3duZXJCDAoKX3BhZ2Vfc2l6ZUINCgtfcGFnZV90b2tlbg==');
+    'b2tlbogBARI3CgdvcHRpb25zGAQgASgLMhguc3VpLnJwYy52Mi5RdWVyeU9wdGlvbnNIA1IHb3'
+    'B0aW9uc4gBARIoCg1hdF9jaGVja3BvaW50GAUgASgESARSDGF0Q2hlY2twb2ludIgBAUIICgZf'
+    'b3duZXJCDAoKX3BhZ2Vfc2l6ZUINCgtfcGFnZV90b2tlbkIKCghfb3B0aW9uc0IQCg5fYXRfY2'
+    'hlY2twb2ludA==');
 
 @$core.Deprecated('Use listBalancesResponseDescriptor instead')
 const ListBalancesResponse$json = {
@@ -437,9 +514,21 @@ const ListBalancesResponse$json = {
       '10': 'nextPageToken',
       '17': true
     },
+    {'1': 'cursors', '3': 3, '4': 3, '5': 12, '10': 'cursors'},
+    {
+      '1': 'end',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryEnd',
+      '9': 1,
+      '10': 'end',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_next_page_token'},
+    {'1': '_end'},
   ],
 };
 
@@ -447,7 +536,8 @@ const ListBalancesResponse$json = {
 final $typed_data.Uint8List listBalancesResponseDescriptor = $convert.base64Decode(
     'ChRMaXN0QmFsYW5jZXNSZXNwb25zZRIvCghiYWxhbmNlcxgBIAMoCzITLnN1aS5ycGMudjIuQm'
     'FsYW5jZVIIYmFsYW5jZXMSKwoPbmV4dF9wYWdlX3Rva2VuGAIgASgMSABSDW5leHRQYWdlVG9r'
-    'ZW6IAQFCEgoQX25leHRfcGFnZV90b2tlbg==');
+    'ZW6IAQESGAoHY3Vyc29ycxgDIAMoDFIHY3Vyc29ycxIrCgNlbmQYBCABKAsyFC5zdWkucnBjLn'
+    'YyLlF1ZXJ5RW5kSAFSA2VuZIgBAUISChBfbmV4dF9wYWdlX3Rva2VuQgYKBF9lbmQ=');
 
 @$core.Deprecated('Use balanceDescriptor instead')
 const Balance$json = {
@@ -539,12 +629,44 @@ const ListDynamicFieldsRequest$json = {
       '10': 'readMask',
       '17': true
     },
+    {
+      '1': 'filter',
+      '3': 5,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.DynamicFieldFilter',
+      '9': 4,
+      '10': 'filter',
+      '17': true
+    },
+    {
+      '1': 'options',
+      '3': 6,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryOptions',
+      '9': 5,
+      '10': 'options',
+      '17': true
+    },
+    {
+      '1': 'at_checkpoint',
+      '3': 7,
+      '4': 1,
+      '5': 4,
+      '9': 6,
+      '10': 'atCheckpoint',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_parent'},
     {'1': '_page_size'},
     {'1': '_page_token'},
     {'1': '_read_mask'},
+    {'1': '_filter'},
+    {'1': '_options'},
+    {'1': '_at_checkpoint'},
   ],
 };
 
@@ -553,8 +675,11 @@ final $typed_data.Uint8List listDynamicFieldsRequestDescriptor = $convert.base64
     'ChhMaXN0RHluYW1pY0ZpZWxkc1JlcXVlc3QSGwoGcGFyZW50GAEgASgJSABSBnBhcmVudIgBAR'
     'IgCglwYWdlX3NpemUYAiABKA1IAVIIcGFnZVNpemWIAQESIgoKcGFnZV90b2tlbhgDIAEoDEgC'
     'UglwYWdlVG9rZW6IAQESPAoJcmVhZF9tYXNrGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZW'
-    'xkTWFza0gDUghyZWFkTWFza4gBAUIJCgdfcGFyZW50QgwKCl9wYWdlX3NpemVCDQoLX3BhZ2Vf'
-    'dG9rZW5CDAoKX3JlYWRfbWFzaw==');
+    'xkTWFza0gDUghyZWFkTWFza4gBARI7CgZmaWx0ZXIYBSABKAsyHi5zdWkucnBjLnYyLkR5bmFt'
+    'aWNGaWVsZEZpbHRlckgEUgZmaWx0ZXKIAQESNwoHb3B0aW9ucxgGIAEoCzIYLnN1aS5ycGMudj'
+    'IuUXVlcnlPcHRpb25zSAVSB29wdGlvbnOIAQESKAoNYXRfY2hlY2twb2ludBgHIAEoBEgGUgxh'
+    'dENoZWNrcG9pbnSIAQFCCQoHX3BhcmVudEIMCgpfcGFnZV9zaXplQg0KC19wYWdlX3Rva2VuQg'
+    'wKCl9yZWFkX21hc2tCCQoHX2ZpbHRlckIKCghfb3B0aW9uc0IQCg5fYXRfY2hlY2twb2ludA==');
 
 @$core.Deprecated('Use listDynamicFieldsResponseDescriptor instead')
 const ListDynamicFieldsResponse$json = {
@@ -577,9 +702,21 @@ const ListDynamicFieldsResponse$json = {
       '10': 'nextPageToken',
       '17': true
     },
+    {'1': 'cursors', '3': 3, '4': 3, '5': 12, '10': 'cursors'},
+    {
+      '1': 'end',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryEnd',
+      '9': 1,
+      '10': 'end',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_next_page_token'},
+    {'1': '_end'},
   ],
 };
 
@@ -587,7 +724,9 @@ const ListDynamicFieldsResponse$json = {
 final $typed_data.Uint8List listDynamicFieldsResponseDescriptor = $convert.base64Decode(
     'ChlMaXN0RHluYW1pY0ZpZWxkc1Jlc3BvbnNlEj8KDmR5bmFtaWNfZmllbGRzGAEgAygLMhguc3'
     'VpLnJwYy52Mi5EeW5hbWljRmllbGRSDWR5bmFtaWNGaWVsZHMSKwoPbmV4dF9wYWdlX3Rva2Vu'
-    'GAIgASgMSABSDW5leHRQYWdlVG9rZW6IAQFCEgoQX25leHRfcGFnZV90b2tlbg==');
+    'GAIgASgMSABSDW5leHRQYWdlVG9rZW6IAQESGAoHY3Vyc29ycxgDIAMoDFIHY3Vyc29ycxIrCg'
+    'NlbmQYBCABKAsyFC5zdWkucnBjLnYyLlF1ZXJ5RW5kSAFSA2VuZIgBAUISChBfbmV4dF9wYWdl'
+    'X3Rva2VuQgYKBF9lbmQ=');
 
 @$core.Deprecated('Use dynamicFieldDescriptor instead')
 const DynamicField$json = {
@@ -752,6 +891,45 @@ const ListOwnedObjectsRequest$json = {
       '10': 'objectType',
       '17': true
     },
+    {
+      '1': 'filter',
+      '3': 6,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ObjectFilter',
+      '9': 5,
+      '10': 'filter',
+      '17': true
+    },
+    {
+      '1': 'options',
+      '3': 7,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryOptions',
+      '9': 6,
+      '10': 'options',
+      '17': true
+    },
+    {
+      '1': 'at_checkpoint',
+      '3': 8,
+      '4': 1,
+      '5': 4,
+      '9': 7,
+      '10': 'atCheckpoint',
+      '17': true
+    },
+    {
+      '1': 'owner_kind',
+      '3': 9,
+      '4': 1,
+      '5': 14,
+      '6': '.sui.rpc.v2.Owner.OwnerKind',
+      '9': 8,
+      '10': 'ownerKind',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_owner'},
@@ -759,6 +937,10 @@ const ListOwnedObjectsRequest$json = {
     {'1': '_page_token'},
     {'1': '_read_mask'},
     {'1': '_object_type'},
+    {'1': '_filter'},
+    {'1': '_options'},
+    {'1': '_at_checkpoint'},
+    {'1': '_owner_kind'},
   ],
 };
 
@@ -768,8 +950,13 @@ final $typed_data.Uint8List listOwnedObjectsRequestDescriptor = $convert.base64D
     'lwYWdlX3NpemUYAiABKA1IAVIIcGFnZVNpemWIAQESIgoKcGFnZV90b2tlbhgDIAEoDEgCUglw'
     'YWdlVG9rZW6IAQESPAoJcmVhZF9tYXNrGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTW'
     'Fza0gDUghyZWFkTWFza4gBARIkCgtvYmplY3RfdHlwZRgFIAEoCUgEUgpvYmplY3RUeXBliAEB'
-    'QggKBl9vd25lckIMCgpfcGFnZV9zaXplQg0KC19wYWdlX3Rva2VuQgwKCl9yZWFkX21hc2tCDg'
-    'oMX29iamVjdF90eXBl');
+    'EjUKBmZpbHRlchgGIAEoCzIYLnN1aS5ycGMudjIuT2JqZWN0RmlsdGVySAVSBmZpbHRlcogBAR'
+    'I3CgdvcHRpb25zGAcgASgLMhguc3VpLnJwYy52Mi5RdWVyeU9wdGlvbnNIBlIHb3B0aW9uc4gB'
+    'ARIoCg1hdF9jaGVja3BvaW50GAggASgESAdSDGF0Q2hlY2twb2ludIgBARI/Cgpvd25lcl9raW'
+    '5kGAkgASgOMhsuc3VpLnJwYy52Mi5Pd25lci5Pd25lcktpbmRICFIJb3duZXJLaW5kiAEBQggK'
+    'Bl9vd25lckIMCgpfcGFnZV9zaXplQg0KC19wYWdlX3Rva2VuQgwKCl9yZWFkX21hc2tCDgoMX2'
+    '9iamVjdF90eXBlQgkKB19maWx0ZXJCCgoIX29wdGlvbnNCEAoOX2F0X2NoZWNrcG9pbnRCDQoL'
+    'X293bmVyX2tpbmQ=');
 
 @$core.Deprecated('Use listOwnedObjectsResponseDescriptor instead')
 const ListOwnedObjectsResponse$json = {
@@ -792,9 +979,21 @@ const ListOwnedObjectsResponse$json = {
       '10': 'nextPageToken',
       '17': true
     },
+    {'1': 'cursors', '3': 3, '4': 3, '5': 12, '10': 'cursors'},
+    {
+      '1': 'end',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryEnd',
+      '9': 1,
+      '10': 'end',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_next_page_token'},
+    {'1': '_end'},
   ],
 };
 
@@ -802,4 +1001,129 @@ const ListOwnedObjectsResponse$json = {
 final $typed_data.Uint8List listOwnedObjectsResponseDescriptor = $convert.base64Decode(
     'ChhMaXN0T3duZWRPYmplY3RzUmVzcG9uc2USLAoHb2JqZWN0cxgBIAMoCzISLnN1aS5ycGMudj'
     'IuT2JqZWN0UgdvYmplY3RzEisKD25leHRfcGFnZV90b2tlbhgCIAEoDEgAUg1uZXh0UGFnZVRv'
-    'a2VuiAEBQhIKEF9uZXh0X3BhZ2VfdG9rZW4=');
+    'a2VuiAEBEhgKB2N1cnNvcnMYAyADKAxSB2N1cnNvcnMSKwoDZW5kGAQgASgLMhQuc3VpLnJwYy'
+    '52Mi5RdWVyeUVuZEgBUgNlbmSIAQFCEgoQX25leHRfcGFnZV90b2tlbkIGCgRfZW5k');
+
+@$core.Deprecated('Use listObjectsRequestDescriptor instead')
+const ListObjectsRequest$json = {
+  '1': 'ListObjectsRequest',
+  '2': [
+    {
+      '1': 'filter',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.ObjectFilter',
+      '9': 0,
+      '10': 'filter',
+      '17': true
+    },
+    {
+      '1': 'read_mask',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.FieldMask',
+      '9': 1,
+      '10': 'readMask',
+      '17': true
+    },
+    {
+      '1': 'options',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryOptions',
+      '9': 2,
+      '10': 'options',
+      '17': true
+    },
+    {
+      '1': 'at_checkpoint',
+      '3': 4,
+      '4': 1,
+      '5': 4,
+      '9': 3,
+      '10': 'atCheckpoint',
+      '17': true
+    },
+    {'1': 'owner', '3': 5, '4': 1, '5': 9, '9': 4, '10': 'owner', '17': true},
+    {
+      '1': 'owner_kind',
+      '3': 6,
+      '4': 1,
+      '5': 14,
+      '6': '.sui.rpc.v2.Owner.OwnerKind',
+      '9': 5,
+      '10': 'ownerKind',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_filter'},
+    {'1': '_read_mask'},
+    {'1': '_options'},
+    {'1': '_at_checkpoint'},
+    {'1': '_owner'},
+    {'1': '_owner_kind'},
+  ],
+};
+
+/// Descriptor for `ListObjectsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listObjectsRequestDescriptor = $convert.base64Decode(
+    'ChJMaXN0T2JqZWN0c1JlcXVlc3QSNQoGZmlsdGVyGAEgASgLMhguc3VpLnJwYy52Mi5PYmplY3'
+    'RGaWx0ZXJIAFIGZmlsdGVyiAEBEjwKCXJlYWRfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1'
+    'Zi5GaWVsZE1hc2tIAVIIcmVhZE1hc2uIAQESNwoHb3B0aW9ucxgDIAEoCzIYLnN1aS5ycGMudj'
+    'IuUXVlcnlPcHRpb25zSAJSB29wdGlvbnOIAQESKAoNYXRfY2hlY2twb2ludBgEIAEoBEgDUgxh'
+    'dENoZWNrcG9pbnSIAQESGQoFb3duZXIYBSABKAlIBFIFb3duZXKIAQESPwoKb3duZXJfa2luZB'
+    'gGIAEoDjIbLnN1aS5ycGMudjIuT3duZXIuT3duZXJLaW5kSAVSCW93bmVyS2luZIgBAUIJCgdf'
+    'ZmlsdGVyQgwKCl9yZWFkX21hc2tCCgoIX29wdGlvbnNCEAoOX2F0X2NoZWNrcG9pbnRCCAoGX2'
+    '93bmVyQg0KC19vd25lcl9raW5k');
+
+@$core.Deprecated('Use listObjectsResponseDescriptor instead')
+const ListObjectsResponse$json = {
+  '1': 'ListObjectsResponse',
+  '2': [
+    {
+      '1': 'object',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.Object',
+      '9': 0,
+      '10': 'object',
+      '17': true
+    },
+    {
+      '1': 'cursor',
+      '3': 2,
+      '4': 1,
+      '5': 12,
+      '9': 1,
+      '10': 'cursor',
+      '17': true
+    },
+    {
+      '1': 'end',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.sui.rpc.v2.QueryEnd',
+      '9': 2,
+      '10': 'end',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_object'},
+    {'1': '_cursor'},
+    {'1': '_end'},
+  ],
+};
+
+/// Descriptor for `ListObjectsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listObjectsResponseDescriptor = $convert.base64Decode(
+    'ChNMaXN0T2JqZWN0c1Jlc3BvbnNlEi8KBm9iamVjdBgBIAEoCzISLnN1aS5ycGMudjIuT2JqZW'
+    'N0SABSBm9iamVjdIgBARIbCgZjdXJzb3IYAiABKAxIAVIGY3Vyc29yiAEBEisKA2VuZBgDIAEo'
+    'CzIULnN1aS5ycGMudjIuUXVlcnlFbmRIAlIDZW5kiAEBQgkKB19vYmplY3RCCQoHX2N1cnNvck'
+    'IGCgRfZW5k');

@@ -97,16 +97,22 @@ class FundsWithdrawal_Source extends $pb.ProtobufEnum {
   static const FundsWithdrawal_Source SENDER_ALLOWANCE =
       FundsWithdrawal_Source._(3, _omitEnumNames ? '' : 'SENDER_ALLOWANCE');
 
+  /// Seize funds from the balance of `seized_from`, a frozen address, under
+  /// the `seize_auth` object owned by the sender of the transaction.
+  static const FundsWithdrawal_Source FROZEN_ADDRESS =
+      FundsWithdrawal_Source._(4, _omitEnumNames ? '' : 'FROZEN_ADDRESS');
+
   static const $core.List<FundsWithdrawal_Source> values =
       <FundsWithdrawal_Source>[
     SOURCE_UNKNOWN,
     SENDER,
     SPONSOR,
     SENDER_ALLOWANCE,
+    FROZEN_ADDRESS,
   ];
 
   static final $core.List<FundsWithdrawal_Source?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 3);
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
   static FundsWithdrawal_Source? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

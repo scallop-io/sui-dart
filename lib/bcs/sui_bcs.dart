@@ -255,7 +255,11 @@ class SuiBcs {
     'nonRefundableStorageFee': Bcs.u64(),
     'epochStartTimestampMs': Bcs.u64(),
     'systemPackages': Bcs.vector(
-      Bcs.tuple([Bcs.u64(), Bcs.vector(Bcs.byteVector()), Bcs.vector(Address)]),
+      Bcs.struct('SystemPackage', {
+        'version': Bcs.u64(),
+        'modules': Bcs.vector(Bcs.byteVector()),
+        'dependencies': Bcs.vector(Address),
+      }),
     ),
   });
 
@@ -288,21 +292,28 @@ class SuiBcs {
     'ConsensusDeterminedVersionAssignments',
     {
       'CancelledTransactions': Bcs.vector(
-        Bcs.tuple([
-          ObjectDigest,
-          Bcs.vector(Bcs.tuple([Address, Bcs.u64()])),
-        ]),
+        Bcs.struct('CancelledTransaction', {
+          'digest': ObjectDigest,
+          'assignments': Bcs.vector(
+            Bcs.struct('VersionAssignment', {
+              'objectId': Address,
+              'version': Bcs.u64(),
+            }),
+          ),
+        }),
       ),
       'CancelledTransactionsV2': Bcs.vector(
-        Bcs.tuple([
-          ObjectDigest,
-          Bcs.vector(
-            Bcs.tuple([
-              Bcs.tuple([Address, Bcs.u64()]),
-              Bcs.u64(),
-            ]),
+        Bcs.struct('CancelledTransactionV2', {
+          'digest': ObjectDigest,
+          // Rust nests `(ObjectID, start version)`; flat fields keep the bytes.
+          'assignments': Bcs.vector(
+            Bcs.struct('VersionAssignmentV2', {
+              'objectId': Address,
+              'startVersion': Bcs.u64(),
+              'version': Bcs.u64(),
+            }),
           ),
-        ]),
+        }),
       ),
     },
   );
@@ -346,19 +357,22 @@ class SuiBcs {
         'epoch': Bcs.u64(),
         'round': Bcs.u64(),
         'newActiveJwks': Bcs.vector(ActiveJwk),
-        'authenticatorObjInitialSharedVersion': Bcs.u64(),
+        'authenticatorObjectInitialSharedVersion': Bcs.u64(),
       });
 
   static final RandomnessStateUpdate = Bcs.struct('RandomnessStateUpdate', {
     'epoch': Bcs.u64(),
     'randomnessRound': Bcs.u64(),
     'randomBytes': Bcs.byteVector(),
-    'randomnessObjInitialSharedVersion': Bcs.u64(),
+    'randomnessObjectInitialSharedVersion': Bcs.u64(),
   });
 
   static final AuthenticatorStateExpire = Bcs.struct(
     'AuthenticatorStateExpire',
-    {'minEpoch': Bcs.u64(), 'authenticatorObjInitialSharedVersion': Bcs.u64()},
+    {
+      'minEpoch': Bcs.u64(),
+      'authenticatorObjectInitialSharedVersion': Bcs.u64(),
+    },
   );
 
   static final ExecutionTimeObservationKey = Bcs.enumeration(
@@ -383,16 +397,19 @@ class SuiBcs {
     'StoredExecutionTimeObservations',
     {
       'V1': Bcs.vector(
-        Bcs.tuple([
-          ExecutionTimeObservationKey,
-          Bcs.vector(
-            Bcs.tuple([
+        Bcs.struct('ExecutionTimeObservation', {
+          'key': ExecutionTimeObservationKey,
+          'observations': Bcs.vector(
+            Bcs.struct('ValidatorExecutionTimeObservation', {
               // AuthorityName: BLS public key bytes.
-              Bcs.byteVector(),
-              Bcs.struct('Duration', {'secs': Bcs.u64(), 'nanos': Bcs.u32()}),
-            ]),
+              'validator': Bcs.byteVector(),
+              'duration': Bcs.struct('Duration', {
+                'secs': Bcs.u64(),
+                'nanos': Bcs.u32(),
+              }),
+            }),
           ),
-        ]),
+        }),
       ),
     },
   );
@@ -491,7 +508,7 @@ class SuiBcs {
   static final TransactionExpiration =
       Bcs.enumeration('TransactionExpiration', {
         'None': null,
-        'Epoch': unsafe_u64(),
+        'Epoch': Bcs.u64(),
         'ValidDuring': ValidDuring,
         'Validity': Validity,
       });
@@ -571,14 +588,14 @@ class SuiBcs {
   });
 
   static final MultiSigPublicKey = Bcs.struct('MultiSigPublicKey', {
-    'pk_map': Bcs.vector(MultiSigPkMap),
+    'pkMap': Bcs.vector(MultiSigPkMap),
     'threshold': Bcs.u16(),
   });
 
   static final MultiSig = Bcs.struct('MultiSig', {
     'sigs': Bcs.vector(CompressedSignature),
     'bitmap': Bcs.u16(),
-    'multisig_pk': MultiSigPublicKey,
+    'multisigPk': MultiSigPublicKey,
   });
 
   static final base64String = Bcs.vector(Bcs.u8()).transform(

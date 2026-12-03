@@ -10,7 +10,7 @@ import 'package:sui_dart/grpc/generated/sui/rpc/v2/move_package_service.pbgrpc.d
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/name_service.pbgrpc.dart';
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/signature_verification_service.pbgrpc.dart';
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/state_service.pbgrpc.dart'
-    hide Balance, CoinMetadata;
+    hide Balance, CoinMetadata, DynamicField;
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/subscription_service.pbgrpc.dart';
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/transaction_execution_service.pbgrpc.dart';
 import 'package:sui_dart/grpc/generated/sui/forking/v1alpha/forking_service.pbgrpc.dart';
@@ -28,10 +28,15 @@ class SuiGrpcClientOptions {
   final int port;
   final ClientChannel? customChannel;
 
+  /// Call paths a transaction built with this client can't call. Defaults to
+  /// [sui_dart.DEFAULT_RESTRICTED_MOVE_CALLS]; `[]` allows all.
+  final List<String>? restrictedMoveCalls;
+
   SuiGrpcClientOptions({
     required this.baseUrl,
     this.customChannel,
     required this.port,
+    this.restrictedMoveCalls,
   });
 }
 
@@ -50,7 +55,13 @@ class SuiGrpcClient {
   /// Admin-only service on `sui-fork` instances.
   late final ForkingServiceClient forkingService;
 
+  late final List<String> restrictedMoveCalls;
+
   SuiGrpcClient(SuiGrpcClientOptions options) {
+    restrictedMoveCalls = List.unmodifiable(
+      options.restrictedMoveCalls ?? sui_dart.DEFAULT_RESTRICTED_MOVE_CALLS,
+    );
+    sui_dart.validateRestrictedMoveCalls(restrictedMoveCalls);
     _channel =
         options.customChannel ??
         ClientChannel(
@@ -257,6 +268,49 @@ class SuiGrpcClient {
     );
   }
 
+  Future<Page<CheckpointResponse>> listCheckpoints({
+    String? after,
+    String? before,
+    QueryOrder? order,
+    int? limit,
+    int? startCheckpoint,
+    int? endCheckpoint,
+  }) {
+    return core.listCheckpoints(
+      after: after,
+      before: before,
+      order: order,
+      limit: limit,
+      startCheckpoint: startCheckpoint,
+      endCheckpoint: endCheckpoint,
+    );
+  }
+
+  Stream<sui_dart.StreamFrame<CheckpointResponse>> streamCheckpoints({
+    sui_dart.LedgerStreamOptions options = const sui_dart.LedgerStreamOptions(),
+    TransactionIncludeOptions? transactions,
+  }) => core.streamCheckpoints(options: options, transactions: transactions);
+
+  Stream<sui_dart.StreamFrame<TransactionResponse>> streamTransactions({
+    sui_dart.LedgerStreamOptions options = const sui_dart.LedgerStreamOptions(),
+    TransactionFilter? filter,
+    TransactionIncludeOptions? include,
+  }) => core.streamTransactions(
+    options: options,
+    filter: filter,
+    include: include,
+  );
+
+  Stream<sui_dart.StreamFrame<Event>> streamEvents({
+    sui_dart.LedgerStreamOptions options = const sui_dart.LedgerStreamOptions(),
+    EventFilter? filter,
+  }) => core.streamEvents(options: options, filter: filter);
+
+  Future<DynamicField> getDynamicField(
+    String parentId,
+    DynamicFieldName name,
+  ) => core.getDynamicField(parentId, name);
+
   Future<String> getReferenceGasPrice() {
     return core.getReferenceGasPrice();
   }
@@ -283,12 +337,34 @@ class SuiGrpcClient {
     );
   }
 
+  Future<VerifySignatureResult> verifySignature(
+    String signature, {
+    required String address,
+    Object? personalMessage,
+    Uint8List? transaction,
+    bool checkAddressAliases = true,
+  }) {
+    return core.verifySignature(
+      signature,
+      address: address,
+      personalMessage: personalMessage,
+      transaction: transaction,
+      checkAddressAliases: checkAddressAliases,
+    );
+  }
+
+  Future<sui_dart.AddressAliases> getAddressAliases(String address) {
+    return core.getAddressAliases(address);
+  }
+
+  @Deprecated('Use verifySignature')
   Future<VerifySignatureResult> verifyZkLoginSignature(
     Uint8List bytes,
     String signature, {
-    String? address,
+    required String address,
     IntentScope intentScope = IntentScope.transactionData,
   }) {
+    // ignore: deprecated_member_use_from_same_package
     return core.verifyZkLoginSignature(
       bytes,
       signature,

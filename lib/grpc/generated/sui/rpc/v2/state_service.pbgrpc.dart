@@ -46,6 +46,15 @@ class StateServiceClient extends $grpc.Client {
     return $createUnaryCall(_$listOwnedObjects, request, options: options);
   }
 
+  $grpc.ResponseStream<$0.ListObjectsResponse> listObjects(
+    $0.ListObjectsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createStreamingCall(
+        _$listObjects, $async.Stream.fromIterable([request]),
+        options: options);
+  }
+
   $grpc.ResponseFuture<$0.GetCoinInfoResponse> getCoinInfo(
     $0.GetCoinInfoRequest request, {
     $grpc.CallOptions? options,
@@ -58,6 +67,13 @@ class StateServiceClient extends $grpc.Client {
     $grpc.CallOptions? options,
   }) {
     return $createUnaryCall(_$getBalance, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.BatchGetBalancesResponse> batchGetBalances(
+    $0.BatchGetBalancesRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$batchGetBalances, request, options: options);
   }
 
   $grpc.ResponseFuture<$0.ListBalancesResponse> listBalances(
@@ -79,6 +95,11 @@ class StateServiceClient extends $grpc.Client {
       '/sui.rpc.v2.StateService/ListOwnedObjects',
       ($0.ListOwnedObjectsRequest value) => value.writeToBuffer(),
       $0.ListOwnedObjectsResponse.fromBuffer);
+  static final _$listObjects =
+      $grpc.ClientMethod<$0.ListObjectsRequest, $0.ListObjectsResponse>(
+          '/sui.rpc.v2.StateService/ListObjects',
+          ($0.ListObjectsRequest value) => value.writeToBuffer(),
+          $0.ListObjectsResponse.fromBuffer);
   static final _$getCoinInfo =
       $grpc.ClientMethod<$0.GetCoinInfoRequest, $0.GetCoinInfoResponse>(
           '/sui.rpc.v2.StateService/GetCoinInfo',
@@ -89,6 +110,11 @@ class StateServiceClient extends $grpc.Client {
           '/sui.rpc.v2.StateService/GetBalance',
           ($0.GetBalanceRequest value) => value.writeToBuffer(),
           $0.GetBalanceResponse.fromBuffer);
+  static final _$batchGetBalances = $grpc.ClientMethod<
+          $0.BatchGetBalancesRequest, $0.BatchGetBalancesResponse>(
+      '/sui.rpc.v2.StateService/BatchGetBalances',
+      ($0.BatchGetBalancesRequest value) => value.writeToBuffer(),
+      $0.BatchGetBalancesResponse.fromBuffer);
   static final _$listBalances =
       $grpc.ClientMethod<$0.ListBalancesRequest, $0.ListBalancesResponse>(
           '/sui.rpc.v2.StateService/ListBalances',
@@ -120,6 +146,15 @@ abstract class StateServiceBase extends $grpc.Service {
             $0.ListOwnedObjectsRequest.fromBuffer(value),
         ($0.ListOwnedObjectsResponse value) => value.writeToBuffer()));
     $addMethod(
+        $grpc.ServiceMethod<$0.ListObjectsRequest, $0.ListObjectsResponse>(
+            'ListObjects',
+            listObjects_Pre,
+            false,
+            true,
+            ($core.List<$core.int> value) =>
+                $0.ListObjectsRequest.fromBuffer(value),
+            ($0.ListObjectsResponse value) => value.writeToBuffer()));
+    $addMethod(
         $grpc.ServiceMethod<$0.GetCoinInfoRequest, $0.GetCoinInfoResponse>(
             'GetCoinInfo',
             getCoinInfo_Pre,
@@ -135,6 +170,15 @@ abstract class StateServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.GetBalanceRequest.fromBuffer(value),
         ($0.GetBalanceResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.BatchGetBalancesRequest,
+            $0.BatchGetBalancesResponse>(
+        'BatchGetBalances',
+        batchGetBalances_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.BatchGetBalancesRequest.fromBuffer(value),
+        ($0.BatchGetBalancesResponse value) => value.writeToBuffer()));
     $addMethod(
         $grpc.ServiceMethod<$0.ListBalancesRequest, $0.ListBalancesResponse>(
             'ListBalances',
@@ -164,6 +208,14 @@ abstract class StateServiceBase extends $grpc.Service {
   $async.Future<$0.ListOwnedObjectsResponse> listOwnedObjects(
       $grpc.ServiceCall call, $0.ListOwnedObjectsRequest request);
 
+  $async.Stream<$0.ListObjectsResponse> listObjects_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.ListObjectsRequest> $request) async* {
+    yield* listObjects($call, await $request);
+  }
+
+  $async.Stream<$0.ListObjectsResponse> listObjects(
+      $grpc.ServiceCall call, $0.ListObjectsRequest request);
+
   $async.Future<$0.GetCoinInfoResponse> getCoinInfo_Pre($grpc.ServiceCall $call,
       $async.Future<$0.GetCoinInfoRequest> $request) async {
     return getCoinInfo($call, await $request);
@@ -179,6 +231,15 @@ abstract class StateServiceBase extends $grpc.Service {
 
   $async.Future<$0.GetBalanceResponse> getBalance(
       $grpc.ServiceCall call, $0.GetBalanceRequest request);
+
+  $async.Future<$0.BatchGetBalancesResponse> batchGetBalances_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.BatchGetBalancesRequest> $request) async {
+    return batchGetBalances($call, await $request);
+  }
+
+  $async.Future<$0.BatchGetBalancesResponse> batchGetBalances(
+      $grpc.ServiceCall call, $0.BatchGetBalancesRequest request);
 
   $async.Future<$0.ListBalancesResponse> listBalances_Pre(
       $grpc.ServiceCall $call,

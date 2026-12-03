@@ -5,14 +5,17 @@ import 'package:bcs_dart/bcs.dart' show Bcs;
 import 'package:fixnum/fixnum.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 import 'package:protobuf/protobuf.dart';
-import 'package:sui_dart/builder/transaction_block_data.dart'
-    show tryParseTransactionData;
 import 'package:sui_dart/cryptography/intent.dart' show IntentScope;
 import 'package:sui_dart/grpc/generated/google/rpc/status.pb.dart'
     as rpc_status;
 import 'package:protobuf/well_known_types/google/protobuf/field_mask.pb.dart';
 
+import 'package:sui_dart/core/ledger_stream.dart';
+import 'package:sui_dart/grpc/generated/google/rpc/error_details.pb.dart'
+    as rpc_details;
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/bcs.pb.dart' as grpc_bcs;
+import 'package:sui_dart/grpc/generated/sui/rpc/v2/checkpoint.pb.dart'
+    show Checkpoint;
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/effects.pb.dart'
     as pb_effects;
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/execution_status.pb.dart'
@@ -22,6 +25,7 @@ import 'package:sui_dart/grpc/generated/sui/rpc/v2/executed_transaction.pb.dart'
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/subscription_service.pbgrpc.dart'
     show
         SubscribeCheckpointsRequest,
+        SubscribeCheckpointsResponse,
         SubscribeEventsRequest,
         SubscribeTransactionsRequest;
 import 'package:sui_dart/grpc/generated/sui/rpc/v2/filter.pb.dart' as pb_filter;
@@ -45,6 +49,7 @@ import 'package:sui_dart/sui.dart' as sui_dart;
 import 'package:sui_dart/builder/transaction.dart'
     show TransactionPlugin, chunk, simulationResolvePlugin;
 import 'package:sui_dart/types/common.dart' hide ObjectOwner;
+import 'package:sui_dart/utils/error.dart' show RetryReason;
 
 import 'package:protobuf/well_known_types/google/protobuf/struct.pb.dart'
     as pb_struct;
@@ -55,6 +60,9 @@ import 'sui_grpc_client.dart';
 
 // ignore: constant_identifier_names
 const _MAX_OBJECTS_PER_BATCH = 50;
+
+// System transactions report this sender.
+final _zeroAddress = normalizeSuiAddress('0x0');
 
 const _grpcStatusNames = <int, String>{
   StatusCode.cancelled: 'CANCELLED',
@@ -174,7 +182,22 @@ class GrpcCoreClient implements SuiCoreClient {
   GrpcCoreClient(this._client);
 
   @override
-  TransactionPlugin resolveTransactionPlugin() => simulationResolvePlugin(this);
+  List<String> get restrictedMoveCalls => _client.restrictedMoveCalls;
+
+  @override
+  TransactionPlugin resolveTransactionPlugin() => simulationResolvePlugin(
+    this,
+    simulate:
+        (request, {required doGasSelection, required checksEnabled}) async {
+          final result = await _simulate(
+            request,
+            doGasSelection: doGasSelection,
+            checksEnabled: checksEnabled,
+            include: const TransactionIncludeOptions(effects: true, bcs: true),
+          );
+          return (bcs: result.bcs, epoch: result.epoch, status: result.status);
+        },
+  );
 
   @override
   Future<List<ObjectResult>> getObjects(
@@ -334,9 +357,8 @@ class GrpcCoreClient implements SuiCoreClient {
       response = await _client.stateService.getCoinInfo(
         GetCoinInfoRequest(coinType: normalizedCoinType),
       );
-    } on GrpcError catch (error) {
-      if (error.code == StatusCode.notFound) return null;
-      rethrow;
+    } catch (_) {
+      return null;
     }
 
     if (!response.hasMetadata()) return null;
@@ -438,14 +460,26 @@ class GrpcCoreClient implements SuiCoreClient {
     bool? doGasSelection,
     bool? checksEnabled,
   }) async {
-    final readMask = _simulateReadMask(include);
-
     // gRPC conversion is synchronous, so intents must resolve before it.
-    if (!transactionBlock.isPreparedForSerialization()) {
-      await transactionBlock.prepareForSerialization(
-        sui_dart.SerializeTransactionOptions(client: this),
-      );
-    }
+    await transactionBlock.prepareForSerialization(
+      sui_dart.SerializeTransactionOptions(client: this),
+    );
+    return _simulate(
+      transactionBlock,
+      include: include,
+      doGasSelection: doGasSelection,
+      checksEnabled: checksEnabled,
+    );
+  }
+
+  /// Skips the restricted-call check: build resolution has its own options.
+  Future<TransactionResponse> _simulate(
+    sui_dart.Transaction transactionBlock, {
+    TransactionIncludeOptions? include,
+    bool? doGasSelection,
+    bool? checksEnabled,
+  }) async {
+    final readMask = _simulateReadMask(include);
 
     // An empty payment means address-balance gas, so the node must select gas.
     final payment = transactionBlock.getData().gasData.payment;
@@ -479,14 +513,14 @@ class GrpcCoreClient implements SuiCoreClient {
               return CommandOutput(
                 bcs: output.hasValue()
                     ? Uint8List.fromList(output.value.value)
-                    : Uint8List(0),
+                    : null,
               );
             }).toList(),
             mutatedReferences: cmdResult.mutatedByRef.map((output) {
               return CommandOutput(
                 bcs: output.hasValue()
                     ? Uint8List.fromList(output.value.value)
-                    : Uint8List(0),
+                    : null,
               );
             }).toList(),
           );
@@ -529,6 +563,19 @@ class GrpcCoreClient implements SuiCoreClient {
     eventIndex: event.hasEventIndex() ? event.eventIndex : null,
   );
 
+  Event _parseLedgerEvent(grpc_event.Event event) {
+    if (event.packageId.isEmpty ||
+        event.module.isEmpty ||
+        event.sender.isEmpty ||
+        event.eventType.isEmpty ||
+        !event.hasTransactionDigest() ||
+        !event.hasEventIndex() ||
+        !event.hasCheckpoint()) {
+      throw StateError('listEvents response is missing expected event fields');
+    }
+    return _parseEvent(event);
+  }
+
   /// Starts at the latest checkpoint; cancel to close the call. Server errors
   /// arrive on the stream.
   Stream<TransactionResponse> subscribeTransactions({
@@ -557,50 +604,57 @@ class GrpcCoreClient implements SuiCoreClient {
     return _client.subscriptionService
         .subscribeCheckpoints(
           SubscribeCheckpointsRequest(
-            readMask: FieldMask(
-              paths: [
-                'sequence_number',
-                'digest',
-                'summary.epoch',
-                'summary.timestamp',
-                'summary.previous_digest',
-                'summary.total_network_transactions',
-                if (transactions != null)
-                  for (final path in _transactionReadMask(transactions).paths)
-                    'transactions.$path',
-              ],
-            ),
+            readMask: _checkpointReadMask(transactions),
             filter: resolved == null ? null : _transactionFilter(resolved),
           ),
         )
         // a filtered stream also sends progress frames: a cursor, no checkpoint
         .where((frame) => frame.hasCheckpoint())
-        .map((frame) {
-          final cp = frame.checkpoint;
-          final summary = cp.summary;
-          return CheckpointResponse(
-            sequenceNumber: cp.sequenceNumber.toStringUnsigned(),
-            digest: cp.hasDigest() ? cp.digest : null,
-            epoch: summary.hasEpoch() ? summary.epoch.toStringUnsigned() : null,
-            timestampMs: summary.hasTimestamp()
-                ? (summary.timestamp.seconds * Int64(1000) +
-                          Int64(summary.timestamp.nanos ~/ 1000000))
-                      .toString()
-                : null,
-            previousDigest: summary.hasPreviousDigest()
-                ? summary.previousDigest
-                : null,
-            totalNetworkTransactions: summary.hasTotalNetworkTransactions()
-                ? summary.totalNetworkTransactions.toStringUnsigned()
-                : null,
-            transactions: transactions == null
-                ? null
-                : [
-                    for (final tx in cp.transactions)
-                      _parseTransaction(tx, transactions),
-                  ],
-          );
-        });
+        .map((frame) => _parseCheckpoint(frame.checkpoint, transactions));
+  }
+
+  FieldMask _checkpointReadMask(TransactionIncludeOptions? transactions) =>
+      FieldMask(
+        paths: [
+          'sequence_number',
+          'digest',
+          'summary.epoch',
+          'summary.timestamp',
+          'summary.previous_digest',
+          'summary.total_network_transactions',
+          if (transactions != null)
+            for (final path in _transactionReadMask(transactions).paths)
+              'transactions.$path',
+        ],
+      );
+
+  CheckpointResponse _parseCheckpoint(
+    Checkpoint cp,
+    TransactionIncludeOptions? transactions,
+  ) {
+    final summary = cp.summary;
+    return CheckpointResponse(
+      sequenceNumber: cp.sequenceNumber.toStringUnsigned(),
+      digest: cp.hasDigest() ? cp.digest : null,
+      epoch: summary.hasEpoch() ? summary.epoch.toStringUnsigned() : null,
+      timestampMs: summary.hasTimestamp()
+          ? (summary.timestamp.seconds * Int64(1000) +
+                    Int64(summary.timestamp.nanos ~/ 1000000))
+                .toString()
+          : null,
+      previousDigest: summary.hasPreviousDigest()
+          ? summary.previousDigest
+          : null,
+      totalNetworkTransactions: summary.hasTotalNetworkTransactions()
+          ? summary.totalNetworkTransactions.toStringUnsigned()
+          : null,
+      transactions: transactions == null
+          ? null
+          : [
+              for (final tx in cp.transactions)
+                _parseTransaction(tx, transactions),
+            ],
+    );
   }
 
   /// Same lifetime as [subscribeTransactions].
@@ -691,7 +745,72 @@ class GrpcCoreClient implements SuiCoreClient {
     final page = _LedgerPage<Event>(pagination.limit);
     await for (final frame in stream) {
       if (frame.hasWatermark()) page.watermark(frame.watermark);
-      if (frame.hasEvent()) page.add(() => _parseEvent(frame.event));
+      if (frame.hasEvent()) page.add(() => _parseLedgerEvent(frame.event));
+      if (frame.hasEnd()) page.end(frame.end);
+    }
+
+    return page.build();
+  }
+
+  @override
+  Future<Page<CheckpointResponse>> listCheckpoints({
+    String? after,
+    String? before,
+    QueryOrder? order,
+    int? limit,
+    int? startCheckpoint,
+    int? endCheckpoint,
+  }) async {
+    final pagination = resolvePagination(
+      after: after,
+      before: before,
+      order: order,
+      limit: limit,
+    );
+    validateCheckpointRange(startCheckpoint, endCheckpoint);
+
+    final stream = _client.ledgerService.listCheckpoints(
+      ListCheckpointsRequest(
+        readMask: FieldMask(
+          paths: [
+            'sequence_number',
+            'digest',
+            'summary.epoch',
+            'summary.timestamp',
+          ],
+        ),
+        startCheckpoint: _checkpoint(startCheckpoint),
+        endCheckpoint: _checkpoint(endCheckpoint),
+        options: _queryOptions(pagination),
+      ),
+    );
+
+    final page = _LedgerPage<CheckpointResponse>(pagination.limit);
+    await for (final frame in stream) {
+      if (frame.hasWatermark()) page.watermark(frame.watermark);
+      if (frame.hasCheckpoint()) {
+        page.add(() {
+          final cp = frame.checkpoint;
+          if (!cp.hasSequenceNumber() ||
+              !cp.hasDigest() ||
+              !cp.summary.hasEpoch() ||
+              !cp.summary.hasTimestamp()) {
+            throw StateError(
+              'listCheckpoints response is missing expected checkpoint fields',
+            );
+          }
+          final timestamp = cp.summary.timestamp;
+          return CheckpointResponse(
+            sequenceNumber: cp.sequenceNumber.toStringUnsigned(),
+            digest: cp.digest,
+            epoch: cp.summary.epoch.toStringUnsigned(),
+            timestampMs:
+                (timestamp.seconds * Int64(1000) +
+                        Int64(timestamp.nanos ~/ 1000000))
+                    .toString(),
+          );
+        });
+      }
       if (frame.hasEnd()) page.end(frame.end);
     }
 
@@ -705,60 +824,210 @@ class GrpcCoreClient implements SuiCoreClient {
     return pb_query.QueryOptions(
       // One item over the page as lookahead; see [_LedgerPage].
       limit: pagination.limit + 1,
-      after: pagination.after == null ? null : base64Decode(pagination.after!),
-      before: pagination.before == null
-          ? null
-          : base64Decode(pagination.before!),
+      // an empty cursor is no cursor
+      after: pagination.after?.isNotEmpty == true
+          ? base64Decode(pagination.after!)
+          : null,
+      before: pagination.before?.isNotEmpty == true
+          ? base64Decode(pagination.before!)
+          : null,
       ordering: pagination.descending
           ? pb_query.Ordering.ORDERING_DESCENDING
           : pb_query.Ordering.ORDERING_ASCENDING,
     );
   }
 
-  static pb_filter.TransactionFilter _transactionFilter(
+  /// One term: every predicate ANDed. Null when the filter matches all.
+  static pb_filter.TransactionFilter? _transactionFilter(
     ResolvedTransactionFilter filter,
   ) {
-    return pb_filter.TransactionFilter(
-      terms: [
-        pb_filter.TransactionTerm(
-          literals: [
-            filter.sender != null
-                ? pb_filter.TransactionLiteral(
-                    sender: pb_filter.SenderFilter(address: filter.sender),
-                  )
-                : pb_filter.TransactionLiteral(
-                    moveCall: pb_filter.MoveCallFilter(
-                      function: filter.functionTarget,
-                    ),
-                  ),
-          ],
+    final literals = [
+      if (filter.sender case final address?)
+        pb_filter.TransactionLiteral(
+          sender: pb_filter.SenderFilter(address: address),
         ),
-      ],
-    );
+      if (filter.affectedAddress case final address?)
+        pb_filter.TransactionLiteral(
+          affectedAddress: pb_filter.AffectedAddressFilter(address: address),
+        ),
+      if (filter.affectedObject case final objectId?)
+        pb_filter.TransactionLiteral(
+          affectedObject: pb_filter.AffectedObjectFilter(objectId: objectId),
+        ),
+      if (filter.function case final function?)
+        pb_filter.TransactionLiteral(
+          moveCall: pb_filter.MoveCallFilter(function: function),
+        ),
+    ];
+    return literals.isEmpty
+        ? null
+        : pb_filter.TransactionFilter(
+            terms: [pb_filter.TransactionTerm(literals: literals)],
+          );
   }
 
-  static pb_filter.EventFilter _eventFilter(ResolvedEventFilter filter) {
-    final pb_filter.EventLiteral literal;
-    if (filter.sender != null) {
-      literal = pb_filter.EventLiteral(
-        sender: pb_filter.SenderFilter(address: filter.sender),
-      );
-    } else if (filter.emitModule != null) {
-      literal = pb_filter.EventLiteral(
-        emitModule: pb_filter.EmitModuleFilter(module: filter.emitModule),
-      );
-    } else {
-      literal = pb_filter.EventLiteral(
-        eventType: pb_filter.EventTypeFilter(eventType: filter.eventType),
-      );
-    }
-
-    return pb_filter.EventFilter(
-      terms: [
-        pb_filter.EventTerm(literals: [literal]),
-      ],
-    );
+  static pb_filter.EventFilter? _eventFilter(ResolvedEventFilter filter) {
+    final literals = [
+      if (filter.sender case final address?)
+        pb_filter.EventLiteral(
+          sender: pb_filter.SenderFilter(address: address),
+        ),
+      if (filter.emitModule case final module?)
+        pb_filter.EventLiteral(
+          emitModule: pb_filter.EmitModuleFilter(module: module),
+        ),
+      if (filter.wireEventType case final eventType?)
+        pb_filter.EventLiteral(
+          eventType: pb_filter.EventTypeFilter(eventType: eventType),
+        ),
+    ];
+    return literals.isEmpty
+        ? null
+        : pb_filter.EventFilter(
+            terms: [pb_filter.EventTerm(literals: literals)],
+          );
   }
+
+  @override
+  Stream<StreamFrame<CheckpointResponse>> streamCheckpoints({
+    LedgerStreamOptions options = const LedgerStreamOptions(),
+    TransactionIncludeOptions? transactions,
+  }) => ledgerStream(
+    options,
+    () => _GrpcStreamAdapter<Checkpoint, CheckpointResponse>(
+      this,
+      StreamFamily.checkpoints,
+      filter: null,
+      readMask: _checkpointReadMask(transactions),
+      item: (frame) => frame.hasCheckpoint() ? frame.checkpoint : null,
+      position: (frame, item) {
+        if (item != null) return StreamPosition.item(_big(item.sequenceNumber));
+        if (!frame.hasCursor()) {
+          throw const SuiStreamError(
+            SuiStreamErrorCode.protocol,
+            'Checkpoint subscription frame is missing its cursor',
+          );
+        }
+        return StreamPosition.boundary(_big(frame.cursor) + BigInt.one);
+      },
+      list: (request) => _client.ledgerService.listCheckpoints(
+        ListCheckpointsRequest(
+          readMask: request.readMask,
+          startCheckpoint: request.start,
+          endCheckpoint: request.end,
+          options: request.options,
+        ),
+      ),
+      openFeed: (readMask) => _client.subscriptionService.subscribeCheckpoints(
+        SubscribeCheckpointsRequest(readMask: readMask),
+      ),
+      map: (cp) => _parseCheckpoint(cp, transactions),
+    ),
+  );
+
+  @override
+  Stream<StreamFrame<TransactionResponse>> streamTransactions({
+    LedgerStreamOptions options = const LedgerStreamOptions(),
+    TransactionFilter? filter,
+    TransactionIncludeOptions? include,
+  }) => ledgerStream(options, () {
+    final resolved = _streamFilter(
+      () => filter == null ? null : resolveTransactionFilter(filter),
+    );
+    final native = resolved == null ? null : _transactionFilter(resolved);
+    return _GrpcStreamAdapter<ExecutedTransaction, TransactionResponse>(
+      this,
+      StreamFamily.transactions,
+      filter: resolved?.toJson(),
+      readMask: FieldMask(
+        paths: [..._transactionReadMask(include).paths, 'transaction_index'],
+      ),
+      item: (frame) => frame.hasTransaction() ? frame.transaction : null,
+      position: (frame, tx) => _framePosition(
+        frame,
+        tx == null
+            ? null
+            : (
+                checkpoint: tx.hasCheckpoint() ? tx.checkpoint : null,
+                transactionIndex: tx.hasTransactionIndex()
+                    ? tx.transactionIndex
+                    : null,
+                eventIndex: null,
+              ),
+      ),
+      list: (request) => _client.ledgerService.listTransactions(
+        ListTransactionsRequest(
+          readMask: request.readMask,
+          startCheckpoint: request.start,
+          endCheckpoint: request.end,
+          filter: native,
+          options: request.options,
+        ),
+      ),
+      openFeed: (readMask) => _client.subscriptionService.subscribeTransactions(
+        SubscribeTransactionsRequest(readMask: readMask, filter: native),
+      ),
+      map: (tx) {
+        if (!tx.hasDigest() || !tx.effects.hasStatus()) {
+          throw const SuiStreamError(
+            SuiStreamErrorCode.protocol,
+            'Transaction stream response is incomplete',
+          );
+        }
+        return _parseTransaction(tx, include);
+      },
+    );
+  });
+
+  @override
+  Stream<StreamFrame<Event>> streamEvents({
+    LedgerStreamOptions options = const LedgerStreamOptions(),
+    EventFilter? filter,
+  }) => ledgerStream(options, () {
+    final resolved = _streamFilter(
+      () => filter == null ? null : resolveEventFilter(filter),
+    );
+    final native = resolved == null ? null : _eventFilter(resolved);
+    return _GrpcStreamAdapter<grpc_event.Event, Event>(
+      this,
+      StreamFamily.events,
+      filter: resolved?.toJson(),
+      readMask: FieldMask(
+        paths: [..._eventReadMask.paths, 'transaction_index'],
+      ),
+      item: (frame) => frame.hasEvent() ? frame.event : null,
+      position: (frame, event) => _framePosition(
+        frame,
+        event == null
+            ? null
+            : (
+                checkpoint: event.hasCheckpoint() ? event.checkpoint : null,
+                transactionIndex: event.hasTransactionIndex()
+                    ? event.transactionIndex
+                    : null,
+                eventIndex: event.hasEventIndex()
+                    ? event.eventIndex
+                    : throw const SuiStreamError(
+                        SuiStreamErrorCode.protocol,
+                        'Ledger item is missing its event index',
+                      ),
+              ),
+      ),
+      list: (request) => _client.ledgerService.listEvents(
+        ListEventsRequest(
+          readMask: request.readMask,
+          startCheckpoint: request.start,
+          endCheckpoint: request.end,
+          filter: native,
+          options: request.options,
+        ),
+      ),
+      openFeed: (readMask) => _client.subscriptionService.subscribeEvents(
+        SubscribeEventsRequest(readMask: readMask, filter: native),
+      ),
+      map: _parseLedgerEvent,
+    );
+  });
 
   @override
   Future<String> getReferenceGasPrice() async {
@@ -847,7 +1116,8 @@ class GrpcCoreClient implements SuiCoreClient {
             'name',
             'value_type',
             'child_id',
-            if (includeValue) 'value',
+            // a dynamic object field's `value` is only the child's ID
+            if (includeValue) ...['value', 'child_object.contents'],
           ],
         ),
       ),
@@ -857,19 +1127,37 @@ class GrpcCoreClient implements SuiCoreClient {
         response.hasNextPageToken() && response.nextPageToken.isNotEmpty;
     return Page(
       data: response.dynamicFields.map((field) {
+        final isObject = field.kind == DynamicField_DynamicFieldKind.OBJECT;
+        final kind = isObject ? 'DynamicObject' : 'DynamicField';
+        final nameType = field.name.name;
+        DynamicFieldValue? value;
+        if (includeValue) {
+          final bytes = isObject
+              ? (field.childObject.hasContents()
+                    ? field.childObject.contents.value
+                    : null)
+              : (field.hasValue() ? field.value.value : null);
+          if (bytes == null) {
+            throw StateError(
+              'Missing value for dynamic field ${field.fieldId}',
+            );
+          }
+          value = DynamicFieldValue(
+            type: field.valueType,
+            bcs: Uint8List.fromList(bytes),
+          );
+        }
         return DynamicFieldEntry(
+          kind: kind,
+          fieldId: field.fieldId,
+          type: dynamicFieldType(kind, nameType, field.valueType),
           name: DynamicFieldName(
-            type: field.hasName() ? field.name.name : null,
-            bcs: field.hasName() ? Uint8List.fromList(field.name.value) : null,
+            type: nameType,
+            bcs: Uint8List.fromList(field.name.value),
           ),
-          objectType: field.valueType,
-          objectId: field.childId.isNotEmpty ? field.childId : field.fieldId,
-          type: _mapDynamicFieldKind(field.kind),
-          value:
-              field.kind == DynamicField_DynamicFieldKind.FIELD &&
-                  field.hasValue()
-              ? Uint8List.fromList(field.value.value)
-              : null,
+          valueType: field.valueType,
+          value: value,
+          childId: isObject ? field.childId : null,
         );
       }).toList(),
       hasNextPage: hasNext,
@@ -878,40 +1166,80 @@ class GrpcCoreClient implements SuiCoreClient {
   }
 
   @override
-  Future<VerifySignatureResult> verifyZkLoginSignature(
-    Uint8List bytes,
+  Future<VerifySignatureResult> verifySignature(
     String signature, {
-    String? address,
-    IntentScope intentScope = IntentScope.transactionData,
+    required String address,
+    Object? personalMessage,
+    Uint8List? transaction,
+    bool checkAddressAliases = true,
   }) async {
-    final personal = intentScope == IntentScope.personalMessage;
-    final Uint8List signatureBytes;
-    try {
-      signatureBytes = base64Decode(signature);
-    } on FormatException {
+    final resolved = resolveVerifySignature(
+      address: address,
+      personalMessage: personalMessage,
+      transaction: transaction,
+    );
+    final signatureBytes = decodeSignature(signature);
+    if (signatureBytes == null) {
       return const VerifySignatureResult(
         isValid: false,
         reason: 'Cannot parse signature',
       );
     }
-    final response = await _client.signatureVerificationService.verifySignature(
-      VerifySignatureRequest(
-        message: grpc_bcs.Bcs(
-          name: personal ? 'PersonalMessage' : 'TransactionData',
-          value: personal
-              ? Bcs.vector(Bcs.u8()).serialize(bytes).toBytes()
-              : bytes,
-        ),
-        signature: UserSignature(bcs: grpc_bcs.Bcs(value: signatureBytes)),
-        address: address,
-      ),
-    );
 
-    return VerifySignatureResult(
-      isValid: response.isValid,
-      reason: response.hasReason() ? response.reason : null,
-    );
+    final VerifySignatureResponse response;
+    try {
+      response = await _client.signatureVerificationService.verifySignature(
+        VerifySignatureRequest(
+          message: grpc_bcs.Bcs(
+            name: resolved.personal ? 'PersonalMessage' : 'TransactionData',
+            // a personal message goes as a BCS `vector<u8>`
+            value: resolved.personal
+                ? Bcs.vector(Bcs.u8()).serialize(resolved.message).toBytes()
+                : resolved.message,
+          ),
+          signature: UserSignature(bcs: grpc_bcs.Bcs(value: signatureBytes)),
+          address: resolved.address,
+          checkAddressAliases: checkAddressAliases,
+        ),
+      );
+    } on GrpcError catch (error) {
+      // the SDK builds every other field: the node can't parse the signature
+      if (error.code == StatusCode.invalidArgument) {
+        return VerifySignatureResult(isValid: false, reason: error.message);
+      }
+      rethrow;
+    }
+
+    if (!response.hasIsValid()) {
+      throw StateError('The node returned no signature verification verdict');
+    }
+    // nodes without alias support ignore the flag and check the address only
+    if (checkAddressAliases && !response.addressAliasesChecked) {
+      throw StateError(
+        'The node does not support checking address aliases; pass '
+        '`checkAddressAliases: false` to verify the exact address only.',
+      );
+    }
+    return response.isValid
+        ? const VerifySignatureResult(isValid: true)
+        : VerifySignatureResult(
+            isValid: false,
+            reason: response.hasReason()
+                ? response.reason
+                : 'Signature is not valid',
+          );
   }
+
+  @override
+  @Deprecated('Use verifySignature')
+  Future<VerifySignatureResult> verifyZkLoginSignature(
+    Uint8List bytes,
+    String signature, {
+    required String address,
+    IntentScope intentScope = IntentScope.transactionData,
+  }) => intentScope == IntentScope.personalMessage
+      ? verifySignature(signature, address: address, personalMessage: bytes)
+      : verifySignature(signature, address: address, transaction: bytes);
 
   @override
   Future<String?> defaultNameServiceName(String address) async {
@@ -1013,6 +1341,14 @@ class GrpcCoreClient implements SuiCoreClient {
     return FieldMask(paths: paths);
   }
 
+  // The header backs an `Unknown` kind when the BCS can't be decoded.
+  static const _transactionDataPaths = [
+    'transaction.bcs',
+    'transaction.kind',
+    'transaction.gas_payment',
+    'transaction.expiration',
+  ];
+
   FieldMask _transactionReadMask(TransactionIncludeOptions? include) {
     // status is always requested: without it a failed transaction reads as
     // successful. The full effects message still needs include.effects.
@@ -1023,9 +1359,10 @@ class GrpcCoreClient implements SuiCoreClient {
       'timestamp',
       'effects.status',
       'effects.epoch',
+      'transaction.sender',
     ];
 
-    if (include?.transaction == true) paths.add('transaction.bcs');
+    if (include?.transaction == true) paths.addAll(_transactionDataPaths);
     if (include?.effects == true) paths.add('effects');
     if (include?.events == true) paths.add('events');
     if (include?.balanceChanges == true) paths.add('balance_changes');
@@ -1047,9 +1384,12 @@ class GrpcCoreClient implements SuiCoreClient {
       'transaction.signatures',
       'transaction.effects.status',
       'transaction.effects.epoch',
+      'transaction.transaction.sender',
     ];
 
-    if (include?.transaction == true) paths.add('transaction.transaction.bcs');
+    if (include?.transaction == true) {
+      paths.addAll(_transactionDataPaths.map((path) => 'transaction.$path'));
+    }
     if (include?.effects == true) {
       paths.add('transaction.effects');
     } else {
@@ -1107,18 +1447,12 @@ class GrpcCoreClient implements SuiCoreClient {
     TransactionIncludeOptions? include,
   ) {
     // no status must not read as success
-    ExecutionStatus status = const ExecutionStatus(
-      success: false,
-      error: ExecutionError(message: 'Transaction failed', kind: 'Unknown'),
+    final status = ExecutionStatus.of(
+      tx.effects.status.success,
+      tx.effects.status.hasError()
+          ? _parseExecutionError(tx.effects.status.error)
+          : null,
     );
-    if (tx.hasEffects() && tx.effects.hasStatus()) {
-      status = ExecutionStatus(
-        success: tx.effects.status.success,
-        error: tx.effects.status.hasError()
-            ? _parseExecutionError(tx.effects.status.error)
-            : null,
-      );
-    }
 
     // Extract epoch from effects
     final epoch = (tx.hasEffects() && tx.effects.hasEpoch())
@@ -1132,21 +1466,19 @@ class GrpcCoreClient implements SuiCoreClient {
 
     return TransactionResponse(
       digest: tx.digest,
+      sender: tx.transaction.hasSender()
+          ? sui_dart.normalizeSuiAddress(tx.transaction.sender)
+          : _zeroAddress,
       signatures: signatures,
       epoch: epoch,
       status: status,
-      transaction:
-          (include?.transaction == true &&
-              tx.hasTransaction() &&
-              tx.transaction.hasBcs())
-          ? tryParseTransactionData(
-              Uint8List.fromList(tx.transaction.bcs.value),
-            )
+      transaction: include?.transaction == true && tx.hasTransaction()
+          ? sui_dart.ledgerTransactionDataFromGrpc(tx.transaction)
           : null,
       effects: (include?.effects == true && tx.hasEffects())
           ? _parseTransactionEffects(tx.effects)
           : null,
-      events: (include?.events == true && tx.hasEvents())
+      events: include?.events == true
           ? tx.events.events.map((event) {
               return Event(
                 packageId: event.packageId,
@@ -1191,11 +1523,110 @@ class GrpcCoreClient implements SuiCoreClient {
   }
 
   /// Effects in the gRPC proto3 JSON form, as GraphQL `effectsJson` returns.
-  static TransactionEffects parseEffectsJson(Map<String, dynamic> json) =>
-      _parseTransactionEffects(
-        pb_effects.TransactionEffects()
-          ..mergeFromProto3Json(json, ignoreUnknownFields: true),
-      );
+  static TransactionEffects parseEffectsJson(Map<String, dynamic> json) {
+    final effects = _parseTransactionEffects(
+      pb_effects.TransactionEffects()
+        ..mergeFromProto3Json(json, ignoreUnknownFields: true),
+    );
+    // A lenient parse drops an enum value it does not know; binary decoding
+    // over gRPC would read it as unknown.
+    String? lenient(
+      dynamic raw,
+      String key,
+      List<ProtobufEnum> known,
+      String? v,
+    ) =>
+        raw is Map &&
+            raw[key] is String &&
+            !known.any((value) => value.name == raw[key])
+        ? 'Unknown'
+        : v;
+    ChangedObject fix(ChangedObject o, dynamic raw) => ChangedObject(
+      objectId: o.objectId,
+      idOperation: lenient(
+        raw,
+        'idOperation',
+        pb_effects.ChangedObject_IdOperation.values,
+        o.idOperation,
+      ),
+      inputState: lenient(
+        raw,
+        'inputState',
+        pb_effects.ChangedObject_InputObjectState.values,
+        o.inputState,
+      ),
+      outputState: lenient(
+        raw,
+        'outputState',
+        pb_effects.ChangedObject_OutputObjectState.values,
+        o.outputState,
+      ),
+      inputVersion: o.inputVersion,
+      inputDigest: o.inputDigest,
+      inputOwner: o.inputOwner,
+      outputVersion: o.outputVersion,
+      outputDigest: o.outputDigest,
+      outputOwner: o.outputOwner,
+      objectType: o.objectType,
+    );
+    final rawChanged = json['changedObjects'] as List? ?? const [];
+    final rawUnchanged = json['unchangedConsensusObjects'] as List? ?? const [];
+    final rawGas = json['gasObject'];
+    final gas = effects.gasObject;
+    return TransactionEffects(
+      bcs: effects.bcs,
+      version: effects.version,
+      transactionDigest: effects.transactionDigest,
+      lamportVersion: effects.lamportVersion,
+      status: effects.status,
+      gasUsed: effects.gasUsed,
+      gasObject: gas == null
+          ? null
+          : GasObject(
+              objectId: gas.objectId,
+              inputState: lenient(
+                rawGas,
+                'inputState',
+                pb_effects.ChangedObject_InputObjectState.values,
+                gas.inputState,
+              ),
+              outputState: lenient(
+                rawGas,
+                'outputState',
+                pb_effects.ChangedObject_OutputObjectState.values,
+                gas.outputState,
+              ),
+            ),
+      dependencies: effects.dependencies,
+      changedObjects: [
+        for (final (i, o)
+            in (effects.changedObjects ?? const <ChangedObject>[]).indexed)
+          fix(o, i < rawChanged.length ? rawChanged[i] : null),
+      ],
+      unchangedConsensusObjects: [
+        for (final (i, o)
+            in (effects.unchangedConsensusObjects ??
+                    const <UnchangedConsensusObject>[])
+                .indexed)
+          UnchangedConsensusObject(
+            kind: lenient(
+              i < rawUnchanged.length ? rawUnchanged[i] : null,
+              'kind',
+              pb_effects
+                  .UnchangedConsensusObject_UnchangedConsensusObjectKind
+                  .values,
+              o.kind,
+            ),
+            objectId: o.objectId,
+            version: o.version,
+            digest: o.digest,
+            objectType: o.objectType,
+          ),
+      ],
+      eventsDigest: effects.eventsDigest,
+      auxiliaryDataDigest: effects.auxiliaryDataDigest,
+    );
+  }
 
   static TransactionEffects _parseTransactionEffects(
     pb_effects.TransactionEffects effects,
@@ -1209,9 +1640,9 @@ class GrpcCoreClient implements SuiCoreClient {
           ? effects.lamportVersion.toStringUnsigned()
           : null,
       status: effects.hasStatus()
-          ? ExecutionStatus(
-              success: effects.status.success,
-              error: effects.status.hasError()
+          ? ExecutionStatus.of(
+              effects.status.success,
+              effects.status.hasError()
                   ? _parseExecutionError(effects.status.error)
                   : null,
             )
@@ -1229,49 +1660,51 @@ class GrpcCoreClient implements SuiCoreClient {
       gasObject: effects.hasGasObject()
           ? GasObject(
               objectId: effects.gasObject.objectId,
-              inputState: _mapInputObjectState(effects.gasObject.inputState),
-              outputState: _mapOutputObjectState(effects.gasObject.outputState),
+              inputState: effects.gasObject.hasInputState()
+                  ? _mapInputObjectState(effects.gasObject.inputState)
+                  : null,
+              outputState: effects.gasObject.hasOutputState()
+                  ? _mapOutputObjectState(effects.gasObject.outputState)
+                  : null,
             )
           : null,
-      dependencies: effects.dependencies.isNotEmpty
-          ? effects.dependencies.toList()
-          : null,
-      changedObjects: effects.changedObjects.isNotEmpty
-          ? effects.changedObjects.map((obj) {
-              return ChangedObject(
-                objectId: obj.objectId,
-                idOperation: _mapIdOperation(obj.idOperation),
-                inputState: _mapInputObjectState(obj.inputState),
-                outputState: _mapOutputObjectState(obj.outputState),
-                inputVersion: obj.hasInputVersion()
-                    ? obj.inputVersion.toStringUnsigned()
-                    : null,
-                inputDigest: obj.hasInputDigest() ? obj.inputDigest : null,
-                inputOwner: obj.hasInputOwner()
-                    ? _mapOwner(obj.inputOwner)
-                    : null,
-                outputVersion: obj.hasOutputVersion()
-                    ? obj.outputVersion.toStringUnsigned()
-                    : null,
-                outputDigest: obj.hasOutputDigest() ? obj.outputDigest : null,
-                outputOwner: obj.hasOutputOwner()
-                    ? _mapOwner(obj.outputOwner)
-                    : null,
-                objectType: obj.objectType.isNotEmpty ? obj.objectType : null,
-              );
-            }).toList()
-          : null,
-      unchangedConsensusObjects: effects.unchangedConsensusObjects.isNotEmpty
-          ? effects.unchangedConsensusObjects.map((obj) {
-              return UnchangedConsensusObject(
-                kind: _mapUnchangedConsensusObjectKind(obj.kind),
-                objectId: obj.objectId,
-                version: obj.version.toStringUnsigned(),
-                digest: obj.digest.isNotEmpty ? obj.digest : null,
-                objectType: obj.objectType.isNotEmpty ? obj.objectType : null,
-              );
-            }).toList()
-          : null,
+      dependencies: effects.dependencies.toList(),
+      changedObjects: effects.changedObjects.map((obj) {
+        return ChangedObject(
+          objectId: obj.objectId,
+          idOperation: obj.hasIdOperation()
+              ? _mapIdOperation(obj.idOperation)
+              : null,
+          inputState: obj.hasInputState()
+              ? _mapInputObjectState(obj.inputState)
+              : null,
+          outputState: obj.hasOutputState()
+              ? _mapOutputObjectState(obj.outputState)
+              : null,
+          inputVersion: obj.hasInputVersion()
+              ? obj.inputVersion.toStringUnsigned()
+              : null,
+          inputDigest: obj.hasInputDigest() ? obj.inputDigest : null,
+          inputOwner: obj.hasInputOwner() ? _mapOwner(obj.inputOwner) : null,
+          outputVersion: obj.hasOutputVersion()
+              ? obj.outputVersion.toStringUnsigned()
+              : null,
+          outputDigest: obj.hasOutputDigest() ? obj.outputDigest : null,
+          outputOwner: obj.hasOutputOwner() ? _mapOwner(obj.outputOwner) : null,
+          objectType: obj.objectType.isNotEmpty ? obj.objectType : null,
+        );
+      }).toList(),
+      unchangedConsensusObjects: effects.unchangedConsensusObjects.map((obj) {
+        return UnchangedConsensusObject(
+          kind: obj.hasKind()
+              ? _mapUnchangedConsensusObjectKind(obj.kind)
+              : null,
+          objectId: obj.objectId,
+          version: obj.hasVersion() ? obj.version.toStringUnsigned() : null,
+          digest: obj.digest.isNotEmpty ? obj.digest : null,
+          objectType: obj.objectType.isNotEmpty ? obj.objectType : null,
+        );
+      }).toList(),
       eventsDigest: effects.hasEventsDigest() ? effects.eventsDigest : null,
       auxiliaryDataDigest: effects.hasAuxiliaryDataDigest()
           ? effects.auxiliaryDataDigest
@@ -1309,6 +1742,9 @@ class GrpcCoreClient implements SuiCoreClient {
         detail = PackageUpgradeErrorDetail(
           kind: _mapErrorName(error.packageUpgradeError.kind),
           packageId: error.packageUpgradeError.packageId,
+          digest: error.packageUpgradeError.hasDigest()
+              ? error.packageUpgradeError.digest
+              : null,
         );
         break;
       case pb_exec.ExecutionError_ErrorDetails.indexError:
@@ -1336,20 +1772,16 @@ class GrpcCoreClient implements SuiCoreClient {
     }
 
     final command = error.hasCommand() ? error.command.toInt() : null;
-    final clever = error.abort.cleverError;
+    final clever = detail is AbortDetail ? detail.abort.cleverError : null;
     return ExecutionError(
       message: detail is AbortDetail
           ? formatMoveAbortMessage(
               command: command,
               location: detail.abort.location,
               abortCode: detail.abort.abortCode,
-              cleverLineNumber: clever.hasLineNumber()
-                  ? clever.lineNumber.toInt()
-                  : null,
-              cleverConstantName: clever.hasConstantName()
-                  ? clever.constantName
-                  : null,
-              cleverValue: detail.abort.cleverError,
+              cleverLineNumber: clever?.lineNumber,
+              cleverConstantName: clever?.constantName,
+              cleverValue: clever?.value,
             )
           : error.description,
       kind: _mapErrorName(error.kind),
@@ -1359,17 +1791,20 @@ class GrpcCoreClient implements SuiCoreClient {
   }
 
   static MoveAbort _parseMoveAbort(pb_exec.MoveAbort abort) {
-    String? cleverError;
-    String? cleverErrorRaw;
-
-    if (abort.hasCleverError()) {
-      final ce = abort.cleverError;
-      if (ce.whichValue() == pb_exec.CleverError_Value.rendered) {
-        cleverError = ce.rendered;
-      } else if (ce.whichValue() == pb_exec.CleverError_Value.raw) {
-        cleverErrorRaw = base64Encode(ce.raw);
-      }
-    }
+    final ce = abort.cleverError;
+    final cleverError = abort.hasCleverError()
+        ? CleverError(
+            errorCode: ce.hasErrorCode() ? ce.errorCode.toInt() : null,
+            lineNumber: ce.hasLineNumber() ? ce.lineNumber.toInt() : null,
+            constantName: ce.hasConstantName() ? ce.constantName : null,
+            constantType: ce.hasConstantType() ? ce.constantType : null,
+            value: switch (ce.whichValue()) {
+              pb_exec.CleverError_Value.rendered => ce.rendered,
+              pb_exec.CleverError_Value.raw => base64Encode(ce.raw),
+              _ => null,
+            },
+          )
+        : null;
 
     return MoveAbort(
       abortCode: abort.abortCode.toStringUnsigned(),
@@ -1377,7 +1812,6 @@ class GrpcCoreClient implements SuiCoreClient {
           ? MoveAbortLocation(
               package: abort.location.package,
               module: abort.location.module,
-              function: abort.location.function,
               instruction: abort.location.instruction,
               functionName: abort.location.hasFunctionName()
                   ? abort.location.functionName
@@ -1385,7 +1819,6 @@ class GrpcCoreClient implements SuiCoreClient {
             )
           : null,
       cleverError: cleverError,
-      cleverErrorRaw: cleverErrorRaw,
     );
   }
 
@@ -1413,105 +1846,85 @@ class GrpcCoreClient implements SuiCoreClient {
     }
   }
 
+  /// The PascalCase name of a protobuf enum value; `Unknown` for unset ones.
   static String _mapErrorName(ProtobufEnum? value) {
-    if (value == null) return 'UNKNOWN';
-    return value.name;
+    final name = value?.name;
+    if (name == null || name.endsWith('_UNKNOWN') || name == 'UNKNOWN') {
+      return 'Unknown';
+    }
+    return name
+        .split('_')
+        .map((word) => word[0] + word.substring(1).toLowerCase())
+        .join();
   }
 
-  static String? _mapIdOperation(
+  static String _mapIdOperation(
     pb_effects.ChangedObject_IdOperation operation,
-  ) {
-    switch (operation) {
-      case pb_effects.ChangedObject_IdOperation.NONE:
-        return 'None';
-      case pb_effects.ChangedObject_IdOperation.CREATED:
-        return 'Created';
-      case pb_effects.ChangedObject_IdOperation.DELETED:
-        return 'Deleted';
-      default:
-        return null;
-    }
-  }
+  ) => switch (operation) {
+    pb_effects.ChangedObject_IdOperation.CREATED => 'Created',
+    pb_effects.ChangedObject_IdOperation.DELETED => 'Deleted',
+    pb_effects.ChangedObject_IdOperation.NONE ||
+    pb_effects.ChangedObject_IdOperation.ID_OPERATION_UNKNOWN => 'None',
+    _ => 'Unknown',
+  };
 
-  static String? _mapInputObjectState(
+  static String _mapInputObjectState(
     pb_effects.ChangedObject_InputObjectState state,
-  ) {
-    switch (state) {
-      case pb_effects
-          .ChangedObject_InputObjectState
-          .INPUT_OBJECT_STATE_DOES_NOT_EXIST:
-        return 'DoesNotExist';
-      case pb_effects.ChangedObject_InputObjectState.INPUT_OBJECT_STATE_EXISTS:
-        return 'Exists';
-      default:
-        return null;
-    }
-  }
+  ) => switch (state) {
+    pb_effects.ChangedObject_InputObjectState.INPUT_OBJECT_STATE_EXISTS =>
+      'Exists',
+    pb_effects
+        .ChangedObject_InputObjectState
+        .INPUT_OBJECT_STATE_DOES_NOT_EXIST =>
+      'DoesNotExist',
+    _ => 'Unknown',
+  };
 
-  static String? _mapOutputObjectState(
+  static String _mapOutputObjectState(
     pb_effects.ChangedObject_OutputObjectState state,
-  ) {
-    switch (state) {
-      case pb_effects
-          .ChangedObject_OutputObjectState
-          .OUTPUT_OBJECT_STATE_DOES_NOT_EXIST:
-        return 'DoesNotExist';
-      case pb_effects
-          .ChangedObject_OutputObjectState
-          .OUTPUT_OBJECT_STATE_OBJECT_WRITE:
-        return 'ObjectWrite';
-      case pb_effects
-          .ChangedObject_OutputObjectState
-          .OUTPUT_OBJECT_STATE_PACKAGE_WRITE:
-        return 'PackageWrite';
-      case pb_effects
-          .ChangedObject_OutputObjectState
-          .OUTPUT_OBJECT_STATE_ACCUMULATOR_WRITE:
-        return 'AccumulatorWrite';
-      default:
-        return null;
-    }
-  }
+  ) => switch (state) {
+    pb_effects
+        .ChangedObject_OutputObjectState
+        .OUTPUT_OBJECT_STATE_OBJECT_WRITE =>
+      'ObjectWrite',
+    pb_effects
+        .ChangedObject_OutputObjectState
+        .OUTPUT_OBJECT_STATE_PACKAGE_WRITE =>
+      'PackageWrite',
+    pb_effects
+        .ChangedObject_OutputObjectState
+        .OUTPUT_OBJECT_STATE_DOES_NOT_EXIST =>
+      'DoesNotExist',
+    pb_effects
+        .ChangedObject_OutputObjectState
+        .OUTPUT_OBJECT_STATE_ACCUMULATOR_WRITE =>
+      'AccumulatorWriteV1',
+    _ => 'Unknown',
+  };
 
-  static String? _mapUnchangedConsensusObjectKind(
+  static String _mapUnchangedConsensusObjectKind(
     pb_effects.UnchangedConsensusObject_UnchangedConsensusObjectKind kind,
-  ) {
-    switch (kind) {
-      case pb_effects
-          .UnchangedConsensusObject_UnchangedConsensusObjectKind
-          .READ_ONLY_ROOT:
-        return 'ReadOnlyRoot';
-      case pb_effects
-          .UnchangedConsensusObject_UnchangedConsensusObjectKind
-          .MUTATE_CONSENSUS_STREAM_ENDED:
-        return 'MutateConsensusStreamEnded';
-      case pb_effects
-          .UnchangedConsensusObject_UnchangedConsensusObjectKind
-          .READ_CONSENSUS_STREAM_ENDED:
-        return 'ReadConsensusStreamEnded';
-      case pb_effects
-          .UnchangedConsensusObject_UnchangedConsensusObjectKind
-          .CANCELED:
-        return 'Canceled';
-      case pb_effects
-          .UnchangedConsensusObject_UnchangedConsensusObjectKind
-          .PER_EPOCH_CONFIG:
-        return 'PerEpochConfig';
-      default:
-        return null;
-    }
-  }
-
-  static String _mapDynamicFieldKind(DynamicField_DynamicFieldKind kind) {
-    switch (kind) {
-      case DynamicField_DynamicFieldKind.FIELD:
-        return 'DynamicField';
-      case DynamicField_DynamicFieldKind.OBJECT:
-        return 'DynamicObject';
-      default:
-        return 'Unknown';
-    }
-  }
+  ) => switch (kind) {
+    pb_effects
+        .UnchangedConsensusObject_UnchangedConsensusObjectKind
+        .READ_ONLY_ROOT =>
+      'ReadOnlyRoot',
+    pb_effects
+        .UnchangedConsensusObject_UnchangedConsensusObjectKind
+        .MUTATE_CONSENSUS_STREAM_ENDED =>
+      'MutateConsensusStreamEnded',
+    pb_effects
+        .UnchangedConsensusObject_UnchangedConsensusObjectKind
+        .READ_CONSENSUS_STREAM_ENDED =>
+      'ReadConsensusStreamEnded',
+    pb_effects.UnchangedConsensusObject_UnchangedConsensusObjectKind.CANCELED =>
+      'Cancelled',
+    pb_effects
+        .UnchangedConsensusObject_UnchangedConsensusObjectKind
+        .PER_EPOCH_CONFIG =>
+      'PerEpochConfig',
+    _ => 'Unknown',
+  };
 
   static String _mapVisibility(FunctionDescriptor_Visibility visibility) {
     switch (visibility) {
@@ -1596,4 +2009,324 @@ class GrpcCoreClient implements SuiCoreClient {
         return const MoveTypePrimitive('Unknown');
     }
   }
+}
+
+BigInt _big(Int64 value) => BigInt.parse(value.toStringUnsigned());
+
+/// A filter error is an invalid option, never retried.
+R _streamFilter<R>(R Function() resolve) {
+  try {
+    return resolve();
+  } on ArgumentError catch (error) {
+    throw SuiStreamError(
+      SuiStreamErrorCode.invalidOptions,
+      '${error.message}',
+      cause: error,
+    );
+  }
+}
+
+StreamPosition _watermarkPosition(pb_query.Watermark? watermark) {
+  if (watermark == null || watermark.cursor.isEmpty) {
+    throw const SuiStreamError(
+      SuiStreamErrorCode.protocol,
+      'Ledger response is missing its watermark cursor',
+    );
+  }
+  final at = watermark.cursorPosition;
+  if (!watermark.hasCursorPosition() || !at.hasCheckpoint()) {
+    throw const SuiStreamError(
+      SuiStreamErrorCode.protocol,
+      'Ledger watermark is missing its cursor position',
+    );
+  }
+  return StreamPosition.boundary(
+    _big(at.checkpoint),
+    cursor: Uint8List.fromList(watermark.cursor),
+    // unset indexes read as 0, as on the server
+    transactionIndex: _big(at.transactionIndex),
+    eventIndex: at.hasEventIndex() ? at.eventIndex : null,
+    nextUncovered: watermark.hasCheckpoint()
+        ? _big(watermark.checkpoint) + BigInt.one
+        : null,
+  );
+}
+
+typedef _Coordinates = ({
+  Int64? checkpoint,
+  Int64? transactionIndex,
+  int? eventIndex,
+});
+
+StreamPosition _framePosition(_GrpcFrame frame, _Coordinates? item) {
+  final position = _watermarkPosition(frame.watermark);
+  if (item == null) return position;
+  SuiStreamError missing(String field) => SuiStreamError(
+    SuiStreamErrorCode.protocol,
+    'Ledger item is missing its $field',
+  );
+  final checkpoint = item.checkpoint ?? (throw missing('checkpoint'));
+  final transactionIndex =
+      item.transactionIndex ?? (throw missing('transaction index'));
+  return StreamPosition.item(
+    _big(checkpoint),
+    transactionIndex: _big(transactionIndex),
+    eventIndex: item.eventIndex,
+    cursor: Uint8List.fromList(frame.watermark!.cursor),
+    nextUncovered: position.nextUncovered,
+  );
+}
+
+class _GrpcFrame {
+  _GrpcFrame(dynamic frame)
+    : raw = frame,
+      // checkpoint subscriptions report a cursor instead of a watermark
+      watermark = frame is SubscribeCheckpointsResponse || !frame.hasWatermark()
+          ? null
+          : frame.watermark,
+      end =
+          frame is ListCheckpointsResponse ||
+              frame is ListTransactionsResponse ||
+              frame is ListEventsResponse
+          ? (frame.hasEnd() ? frame.end : null)
+          : null;
+
+  final dynamic raw;
+  final pb_query.Watermark? watermark;
+  final pb_query.QueryEnd? end;
+
+  bool hasCheckpoint() => raw.hasCheckpoint();
+  Checkpoint get checkpoint => raw.checkpoint;
+  bool hasCursor() => raw is SubscribeCheckpointsResponse && raw.hasCursor();
+  Int64 get cursor => raw.cursor;
+  bool hasTransaction() => raw.hasTransaction();
+  ExecutedTransaction get transaction => raw.transaction;
+  bool hasEvent() => raw.hasEvent();
+  grpc_event.Event get event => raw.event;
+}
+
+class _ListQuery {
+  _ListQuery(this.readMask, this.start, this.end, this.options);
+  final FieldMask readMask;
+  final Int64? start;
+  final Int64? end;
+  final pb_query.QueryOptions options;
+}
+
+/// Servers clamp larger limits to their own maximum.
+const _streamPageLimit = 1000;
+
+/// A ledger stream over gRPC: List calls for pages, Subscribe calls for live
+/// delivery. Subscriptions start at the live tip.
+class _GrpcStreamAdapter<I, T> extends LedgerStreamAdapter<I, T> {
+  _GrpcStreamAdapter(
+    this._core,
+    this.family, {
+    required Object? filter,
+    required this.readMask,
+    required this.item,
+    required this.position,
+    required this.list,
+    required this.openFeed,
+    required this.map,
+  }) : _filter = filter;
+
+  final GrpcCoreClient _core;
+  @override
+  final StreamFamily family;
+  final Object? _filter;
+  final FieldMask readMask;
+  final I? Function(_GrpcFrame frame) item;
+  final StreamPosition Function(_GrpcFrame frame, I? item) position;
+  final Stream<dynamic> Function(_ListQuery request) list;
+  final Stream<dynamic> Function(FieldMask readMask) openFeed;
+  final T Function(I item) map;
+
+  @override
+  String get transport => 'grpc';
+
+  @override
+  bool get liveFromTip => true;
+
+  @override
+  Future<({String chain, Object? filter, BigInt? indexedTip})>
+  initialize() async => (
+    chain: await _core.getChainIdentifier(),
+    filter: _filter,
+    indexedTip: null,
+  );
+
+  @override
+  Future<BigInt> indexedTip() async {
+    final stream = _core._client.ledgerService.listCheckpoints(
+      ListCheckpointsRequest(
+        readMask: FieldMask(paths: ['sequence_number']),
+        options: pb_query.QueryOptions(
+          limit: 1,
+          ordering: pb_query.Ordering.ORDERING_DESCENDING,
+        ),
+      ),
+    );
+    await for (final frame in stream) {
+      if (frame.hasCheckpoint()) return _big(frame.checkpoint.sequenceNumber);
+    }
+    // a new network has nothing indexed for a moment; retry
+    throw const GrpcError.unavailable('No checkpoint is indexed yet');
+  }
+
+  @override
+  Stream<StreamPageEvent<I>> fetchPage(StreamPageRequest request) async* {
+    final ascending = request.order == QueryOrder.ascending;
+    Int64? int64(BigInt? value) =>
+        value == null ? null : Int64.parseInt(value.toString());
+    pb_query.QueryEnd? end;
+    pb_query.Watermark? endWatermark;
+    try {
+      await for (final raw in list(
+        _ListQuery(
+          readMask,
+          int64(request.start),
+          int64(request.end),
+          pb_query.QueryOptions(
+            limit: _streamPageLimit,
+            ordering: ascending
+                ? pb_query.Ordering.ORDERING_ASCENDING
+                : pb_query.Ordering.ORDERING_DESCENDING,
+            after: request.after,
+            before: request.before,
+          ),
+        ),
+      )) {
+        final frame = _GrpcFrame(raw);
+        final found = item(frame);
+        if (frame.end != null) {
+          end = frame.end;
+          endWatermark = frame.watermark;
+        }
+        if (found != null) {
+          yield StreamPageItem(position(frame, found), found);
+        } else if (frame.end == null && frame.watermark != null) {
+          // a filtered scan reports its frontier between items
+          yield StreamPageItem(_watermarkPosition(frame.watermark));
+        }
+      }
+    } on GrpcError catch (error) {
+      if (error.code != StatusCode.outOfRange) rethrow;
+      final info = _ledgerErrorInfo(error);
+      if (info?.reason == 'ABOVE_LATEST_AVAILABLE') {
+        yield const StreamPageEnd(more: false, notIndexed: true);
+        return;
+      }
+      final floor = BigInt.tryParse(
+        info?.metadata['lowestAvailableCheckpoint'] ?? '',
+      );
+      // a descending read with no low end stops at the floor, after its items
+      if (info?.reason == 'BELOW_EARLIEST_AVAILABLE' &&
+          !ascending &&
+          request.start == null &&
+          floor != null) {
+        yield StreamPageEnd(more: false, retainedFrom: floor);
+        return;
+      }
+      throw SuiStreamError(
+        SuiStreamErrorCode.historyUnavailable,
+        error.message ?? '$error',
+        cause: error,
+      );
+    }
+
+    final reason = end?.reason;
+    if (reason == null) {
+      throw const SuiStreamError(
+        SuiStreamErrorCode.protocol,
+        'List RPC completed without QueryEnd',
+      );
+    }
+    if (reason == pb_query.QueryEndReason.QUERY_END_REASON_UNKNOWN) {
+      throw const SuiStreamError(
+        SuiStreamErrorCode.protocol,
+        'Unknown QueryEnd reason',
+      );
+    }
+    final more =
+        reason == pb_query.QueryEndReason.QUERY_END_REASON_ITEM_LIMIT ||
+        reason == pb_query.QueryEndReason.QUERY_END_REASON_SCAN_LIMIT;
+    final checkpoint = endWatermark != null && endWatermark.hasCheckpoint()
+        ? _big(endWatermark.checkpoint)
+        : null;
+    // an empty scan at the tip reports no checkpoint: nothing past the start
+    // is indexed yet, which only a read with an end has to wait for
+    if (ascending &&
+        checkpoint == null &&
+        reason == pb_query.QueryEndReason.QUERY_END_REASON_LEDGER_TIP &&
+        request.end != null) {
+      yield const StreamPageEnd(more: false, notIndexed: true);
+      return;
+    }
+    yield StreamPageEnd(
+      more: more,
+      cursor: more && endWatermark != null && endWatermark.cursor.isNotEmpty
+          ? Uint8List.fromList(endWatermark.cursor)
+          : null,
+      // an ITEM_LIMIT end is the last item's frame, which already placed it
+      position: reason == pb_query.QueryEndReason.QUERY_END_REASON_SCAN_LIMIT
+          ? _watermarkPosition(endWatermark)
+          : null,
+      covered: ascending ? checkpoint : null,
+      retainedFrom: !ascending && !more && request.start == null
+          ? checkpoint
+          : null,
+    );
+  }
+
+  @override
+  Stream<StreamLiveEvent<I>> subscribe(
+    StreamBound? from,
+    void Function() onOpen,
+  ) => openFeed(readMask).map((raw) {
+    final frame = _GrpcFrame(raw);
+    final found = item(frame);
+    return StreamLiveEvent(position(frame, found), found);
+  });
+
+  @override
+  T mapItem(I item) => map(item);
+
+  @override
+  RetryReason? retryReason(Object error) {
+    if (error is! GrpcError) return null;
+    return switch (error.code) {
+      StatusCode.unavailable ||
+      StatusCode.dataLoss ||
+      StatusCode.cancelled ||
+      StatusCode.aborted => RetryReason.unavailable,
+      StatusCode.resourceExhausted => RetryReason.rateLimited,
+      // sui reports transient storage failures as INTERNAL
+      StatusCode.deadlineExceeded ||
+      StatusCode.unknown ||
+      StatusCode.internal => RetryReason.serverError,
+      _ => null,
+    };
+  }
+}
+
+rpc_details.ErrorInfo? _ledgerErrorInfo(GrpcError error) {
+  final encoded = error.trailers?['grpc-status-details-bin'];
+  if (encoded == null) return null;
+  try {
+    final status = rpc_status.Status.fromBuffer(
+      base64Decode(base64.normalize(encoded)),
+    );
+    for (final detail in status.details) {
+      final url = detail.typeUrl;
+      if (url.substring(url.lastIndexOf('/') + 1) != 'google.rpc.ErrorInfo') {
+        continue;
+      }
+      final info = rpc_details.ErrorInfo.fromBuffer(detail.value);
+      return info.domain == 'sui.io' ? info : null;
+    }
+  } catch (_) {
+    // unreadable details
+  }
+  return null;
 }

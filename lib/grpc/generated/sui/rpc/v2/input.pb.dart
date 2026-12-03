@@ -208,6 +208,8 @@ class FundsWithdrawal extends $pb.GeneratedMessage {
     FundsWithdrawal_Source? source,
     $core.String? funder,
     $core.String? allowance,
+    $core.String? seizedFrom,
+    $core.String? seizeAuth,
   }) {
     final result = create();
     if (amount != null) result.amount = amount;
@@ -215,6 +217,8 @@ class FundsWithdrawal extends $pb.GeneratedMessage {
     if (source != null) result.source = source;
     if (funder != null) result.funder = funder;
     if (allowance != null) result.allowance = allowance;
+    if (seizedFrom != null) result.seizedFrom = seizedFrom;
+    if (seizeAuth != null) result.seizeAuth = seizeAuth;
     return result;
   }
 
@@ -238,6 +242,8 @@ class FundsWithdrawal extends $pb.GeneratedMessage {
         enumValues: FundsWithdrawal_Source.values)
     ..aOS(4, _omitFieldNames ? '' : 'funder')
     ..aOS(5, _omitFieldNames ? '' : 'allowance')
+    ..aOS(6, _omitFieldNames ? '' : 'seizedFrom')
+    ..aOS(7, _omitFieldNames ? '' : 'seizeAuth')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -306,6 +312,28 @@ class FundsWithdrawal extends $pb.GeneratedMessage {
   $core.bool hasAllowance() => $_has(4);
   @$pb.TagNumber(5)
   void clearAllowance() => $_clearField(5);
+
+  /// The frozen address whose balance is seized if `source` is
+  /// `FROZEN_ADDRESS`.
+  @$pb.TagNumber(6)
+  $core.String get seizedFrom => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set seizedFrom($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSeizedFrom() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearSeizedFrom() => $_clearField(6);
+
+  /// `ObjectId` of the seize authorization object authorizing the withdrawal
+  /// if `source` is `FROZEN_ADDRESS`.
+  @$pb.TagNumber(7)
+  $core.String get seizeAuth => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set seizeAuth($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasSeizeAuth() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearSeizeAuth() => $_clearField(7);
 }
 
 const $core.bool _omitFieldNames =

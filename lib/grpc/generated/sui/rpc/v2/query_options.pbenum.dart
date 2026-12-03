@@ -44,8 +44,10 @@ class QueryEndReason extends $pb.ProtobufEnum {
       QueryEndReason._(0, _omitEnumNames ? '' : 'QUERY_END_REASON_UNKNOWN');
 
   /// The response reached the requested item limit. The final matching item's
-  /// frame carries `QueryEnd` and the final watermark. Resume from that frame's
-  /// `Watermark.cursor` to continue reading the same effective interval.
+  /// frame carries `QueryEnd`, plus the final watermark where frames carry
+  /// one. Resume from that frame's `Watermark.cursor`, or, where frames carry
+  /// no watermark, from the cursor the method returns with that item, to
+  /// continue reading the same effective interval.
   static const QueryEndReason QUERY_END_REASON_ITEM_LIMIT =
       QueryEndReason._(1, _omitEnumNames ? '' : 'QUERY_END_REASON_ITEM_LIMIT');
 
@@ -57,21 +59,24 @@ class QueryEndReason extends $pb.ProtobufEnum {
       QueryEndReason._(2, _omitEnumNames ? '' : 'QUERY_END_REASON_SCAN_LIMIT');
 
   /// The scan reached the edge of the window the request set: its checkpoint
-  /// range bound, or a start or end position the request set within a
+  /// range bound, a start or end position the request set within a
   /// checkpoint at that range's edge (for example `end_transaction_index` on
-  /// `ListTransactionsRequest`). The terminal frame carries no item.
+  /// `ListTransactionsRequest`), a version range, or the end of a listing's
+  /// entries. Despite its name, it applies to any request window. A stream's
+  /// terminal frame carries no item.
   static const QueryEndReason QUERY_END_REASON_CHECKPOINT_BOUND =
       QueryEndReason._(
           3, _omitEnumNames ? '' : 'QUERY_END_REASON_CHECKPOINT_BOUND');
 
-  /// The scan reached an exclusive cursor bound. The terminal frame carries no
-  /// item. Its watermark cursor represents that resolved bound without claiming
-  /// that its containing checkpoint was fully covered.
+  /// The scan reached an exclusive cursor bound. A stream's terminal frame
+  /// carries no item. Where frames carry a watermark, its cursor represents
+  /// that resolved bound without claiming that its containing checkpoint was
+  /// fully covered.
   static const QueryEndReason QUERY_END_REASON_CURSOR_BOUND = QueryEndReason._(
       4, _omitEnumNames ? '' : 'QUERY_END_REASON_CURSOR_BOUND');
 
-  /// The scan reached the currently indexed ledger tip. The terminal frame
-  /// carries no item.
+  /// The scan reached the currently indexed ledger tip. A stream's terminal
+  /// frame carries no item.
   static const QueryEndReason QUERY_END_REASON_LEDGER_TIP =
       QueryEndReason._(5, _omitEnumNames ? '' : 'QUERY_END_REASON_LEDGER_TIP');
 

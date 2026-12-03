@@ -127,6 +127,67 @@ class Input$AddressKey {
   }
 }
 
+class Input$BalanceKey {
+  factory Input$BalanceKey({
+    required String address,
+    required String coinType,
+  }) => Input$BalanceKey._({r'address': address, r'coinType': coinType});
+
+  Input$BalanceKey._(this._$data);
+
+  factory Input$BalanceKey.fromJson(Map<String, dynamic> data) {
+    final result$data = <String, dynamic>{};
+    final l$address = data['address'];
+    result$data['address'] = (l$address as String);
+    final l$coinType = data['coinType'];
+    result$data['coinType'] = (l$coinType as String);
+    return Input$BalanceKey._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  String get address => (_$data['address'] as String);
+
+  String get coinType => (_$data['coinType'] as String);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    final l$address = address;
+    result$data['address'] = l$address;
+    final l$coinType = coinType;
+    result$data['coinType'] = l$coinType;
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Input$BalanceKey || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$address = address;
+    final lOther$address = other.address;
+    if (l$address != lOther$address) {
+      return false;
+    }
+    final l$coinType = coinType;
+    final lOther$coinType = other.coinType;
+    if (l$coinType != lOther$coinType) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$address = address;
+    final l$coinType = coinType;
+    return Object.hashAll([l$address, l$coinType]);
+  }
+}
+
 class Input$CheckpointFilter {
   factory Input$CheckpointFilter({
     int? afterCheckpoint,
@@ -251,6 +312,128 @@ class Input$CheckpointFilter {
       _$data.containsKey('atCheckpoint') ? l$atCheckpoint : const {},
       _$data.containsKey('atEpoch') ? l$atEpoch : const {},
       _$data.containsKey('beforeCheckpoint') ? l$beforeCheckpoint : const {},
+    ]);
+  }
+}
+
+class Input$DerivedObjectKey {
+  factory Input$DerivedObjectKey({
+    int? atCheckpoint,
+    required Input$DynamicFieldName name,
+    int? rootVersion,
+    int? version,
+  }) => Input$DerivedObjectKey._({
+    if (atCheckpoint != null) r'atCheckpoint': atCheckpoint,
+    r'name': name,
+    if (rootVersion != null) r'rootVersion': rootVersion,
+    if (version != null) r'version': version,
+  });
+
+  Input$DerivedObjectKey._(this._$data);
+
+  factory Input$DerivedObjectKey.fromJson(Map<String, dynamic> data) {
+    final result$data = <String, dynamic>{};
+    if (data.containsKey('atCheckpoint')) {
+      final l$atCheckpoint = data['atCheckpoint'];
+      result$data['atCheckpoint'] = (l$atCheckpoint as int?);
+    }
+    final l$name = data['name'];
+    result$data['name'] = Input$DynamicFieldName.fromJson(
+      (l$name as Map<String, dynamic>),
+    );
+    if (data.containsKey('rootVersion')) {
+      final l$rootVersion = data['rootVersion'];
+      result$data['rootVersion'] = (l$rootVersion as int?);
+    }
+    if (data.containsKey('version')) {
+      final l$version = data['version'];
+      result$data['version'] = (l$version as int?);
+    }
+    return Input$DerivedObjectKey._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  int? get atCheckpoint => (_$data['atCheckpoint'] as int?);
+
+  Input$DynamicFieldName get name => (_$data['name'] as Input$DynamicFieldName);
+
+  int? get rootVersion => (_$data['rootVersion'] as int?);
+
+  int? get version => (_$data['version'] as int?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    if (_$data.containsKey('atCheckpoint')) {
+      final l$atCheckpoint = atCheckpoint;
+      result$data['atCheckpoint'] = l$atCheckpoint;
+    }
+    final l$name = name;
+    result$data['name'] = l$name.toJson();
+    if (_$data.containsKey('rootVersion')) {
+      final l$rootVersion = rootVersion;
+      result$data['rootVersion'] = l$rootVersion;
+    }
+    if (_$data.containsKey('version')) {
+      final l$version = version;
+      result$data['version'] = l$version;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Input$DerivedObjectKey || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$atCheckpoint = atCheckpoint;
+    final lOther$atCheckpoint = other.atCheckpoint;
+    if (_$data.containsKey('atCheckpoint') !=
+        other._$data.containsKey('atCheckpoint')) {
+      return false;
+    }
+    if (l$atCheckpoint != lOther$atCheckpoint) {
+      return false;
+    }
+    final l$name = name;
+    final lOther$name = other.name;
+    if (l$name != lOther$name) {
+      return false;
+    }
+    final l$rootVersion = rootVersion;
+    final lOther$rootVersion = other.rootVersion;
+    if (_$data.containsKey('rootVersion') !=
+        other._$data.containsKey('rootVersion')) {
+      return false;
+    }
+    if (l$rootVersion != lOther$rootVersion) {
+      return false;
+    }
+    final l$version = version;
+    final lOther$version = other.version;
+    if (_$data.containsKey('version') != other._$data.containsKey('version')) {
+      return false;
+    }
+    if (l$version != lOther$version) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$atCheckpoint = atCheckpoint;
+    final l$name = name;
+    final l$rootVersion = rootVersion;
+    final l$version = version;
+    return Object.hashAll([
+      _$data.containsKey('atCheckpoint') ? l$atCheckpoint : const {},
+      l$name,
+      _$data.containsKey('rootVersion') ? l$rootVersion : const {},
+      _$data.containsKey('version') ? l$version : const {},
     ]);
   }
 }
@@ -526,6 +709,143 @@ class Input$EventFilter {
       _$data.containsKey('module') ? l$module : const {},
       _$data.containsKey('sender') ? l$sender : const {},
       _$data.containsKey('type') ? l$type : const {},
+    ]);
+  }
+}
+
+class Input$NameKey {
+  factory Input$NameKey({
+    int? atCheckpoint,
+    required Input$DynamicFieldName name,
+    required String parent,
+    int? rootVersion,
+    int? version,
+  }) => Input$NameKey._({
+    if (atCheckpoint != null) r'atCheckpoint': atCheckpoint,
+    r'name': name,
+    r'parent': parent,
+    if (rootVersion != null) r'rootVersion': rootVersion,
+    if (version != null) r'version': version,
+  });
+
+  Input$NameKey._(this._$data);
+
+  factory Input$NameKey.fromJson(Map<String, dynamic> data) {
+    final result$data = <String, dynamic>{};
+    if (data.containsKey('atCheckpoint')) {
+      final l$atCheckpoint = data['atCheckpoint'];
+      result$data['atCheckpoint'] = (l$atCheckpoint as int?);
+    }
+    final l$name = data['name'];
+    result$data['name'] = Input$DynamicFieldName.fromJson(
+      (l$name as Map<String, dynamic>),
+    );
+    final l$parent = data['parent'];
+    result$data['parent'] = (l$parent as String);
+    if (data.containsKey('rootVersion')) {
+      final l$rootVersion = data['rootVersion'];
+      result$data['rootVersion'] = (l$rootVersion as int?);
+    }
+    if (data.containsKey('version')) {
+      final l$version = data['version'];
+      result$data['version'] = (l$version as int?);
+    }
+    return Input$NameKey._(result$data);
+  }
+
+  Map<String, dynamic> _$data;
+
+  int? get atCheckpoint => (_$data['atCheckpoint'] as int?);
+
+  Input$DynamicFieldName get name => (_$data['name'] as Input$DynamicFieldName);
+
+  String get parent => (_$data['parent'] as String);
+
+  int? get rootVersion => (_$data['rootVersion'] as int?);
+
+  int? get version => (_$data['version'] as int?);
+
+  Map<String, dynamic> toJson() {
+    final result$data = <String, dynamic>{};
+    if (_$data.containsKey('atCheckpoint')) {
+      final l$atCheckpoint = atCheckpoint;
+      result$data['atCheckpoint'] = l$atCheckpoint;
+    }
+    final l$name = name;
+    result$data['name'] = l$name.toJson();
+    final l$parent = parent;
+    result$data['parent'] = l$parent;
+    if (_$data.containsKey('rootVersion')) {
+      final l$rootVersion = rootVersion;
+      result$data['rootVersion'] = l$rootVersion;
+    }
+    if (_$data.containsKey('version')) {
+      final l$version = version;
+      result$data['version'] = l$version;
+    }
+    return result$data;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! Input$NameKey || runtimeType != other.runtimeType) {
+      return false;
+    }
+    final l$atCheckpoint = atCheckpoint;
+    final lOther$atCheckpoint = other.atCheckpoint;
+    if (_$data.containsKey('atCheckpoint') !=
+        other._$data.containsKey('atCheckpoint')) {
+      return false;
+    }
+    if (l$atCheckpoint != lOther$atCheckpoint) {
+      return false;
+    }
+    final l$name = name;
+    final lOther$name = other.name;
+    if (l$name != lOther$name) {
+      return false;
+    }
+    final l$parent = parent;
+    final lOther$parent = other.parent;
+    if (l$parent != lOther$parent) {
+      return false;
+    }
+    final l$rootVersion = rootVersion;
+    final lOther$rootVersion = other.rootVersion;
+    if (_$data.containsKey('rootVersion') !=
+        other._$data.containsKey('rootVersion')) {
+      return false;
+    }
+    if (l$rootVersion != lOther$rootVersion) {
+      return false;
+    }
+    final l$version = version;
+    final lOther$version = other.version;
+    if (_$data.containsKey('version') != other._$data.containsKey('version')) {
+      return false;
+    }
+    if (l$version != lOther$version) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final l$atCheckpoint = atCheckpoint;
+    final l$name = name;
+    final l$parent = parent;
+    final l$rootVersion = rootVersion;
+    final l$version = version;
+    return Object.hashAll([
+      _$data.containsKey('atCheckpoint') ? l$atCheckpoint : const {},
+      l$name,
+      l$parent,
+      _$data.containsKey('rootVersion') ? l$rootVersion : const {},
+      _$data.containsKey('version') ? l$version : const {},
     ]);
   }
 }
@@ -1619,6 +1939,8 @@ Enum$TransactionKindInput fromJson$Enum$TransactionKindInput(String value) {
 enum Enum$WithdrawFrom {
   SENDER,
   SPONSOR,
+  SENDER_ALLOWANCE,
+  FROZEN_ADDRESS,
   $unknown;
 
   factory Enum$WithdrawFrom.fromJson(String value) =>
@@ -1633,6 +1955,10 @@ String toJson$Enum$WithdrawFrom(Enum$WithdrawFrom e) {
       return r'SENDER';
     case Enum$WithdrawFrom.SPONSOR:
       return r'SPONSOR';
+    case Enum$WithdrawFrom.SENDER_ALLOWANCE:
+      return r'SENDER_ALLOWANCE';
+    case Enum$WithdrawFrom.FROZEN_ADDRESS:
+      return r'FROZEN_ADDRESS';
     case Enum$WithdrawFrom.$unknown:
       return r'$unknown';
   }
@@ -1644,6 +1970,10 @@ Enum$WithdrawFrom fromJson$Enum$WithdrawFrom(String value) {
       return Enum$WithdrawFrom.SENDER;
     case r'SPONSOR':
       return Enum$WithdrawFrom.SPONSOR;
+    case r'SENDER_ALLOWANCE':
+      return Enum$WithdrawFrom.SENDER_ALLOWANCE;
+    case r'FROZEN_ADDRESS':
+      return Enum$WithdrawFrom.FROZEN_ADDRESS;
     default:
       return Enum$WithdrawFrom.$unknown;
   }
@@ -1915,6 +2245,8 @@ const possibleTypesMap = <String, Set<String>>{
     'DisplayRegistryCreateTransaction',
     'AddressAliasStateCreateTransaction',
     'WriteAccumulatorStorageCostTransaction',
+    'ForwardingAddressRegistryCreateTransaction',
+    'FreezeListCreateTransaction',
   },
   'IMoveDatatype': {'MoveDatatype', 'MoveEnum', 'MoveStruct'},
   'MultisigMemberPublicKey': {
@@ -1923,6 +2255,7 @@ const possibleTypesMap = <String, Set<String>>{
     'Secp256R1PublicKey',
     'PasskeyPublicKey',
     'ZkLoginPublicIdentifier',
+    'MlDsa65PublicKey',
   },
   'Owner': {
     'AddressOwner',
@@ -1938,6 +2271,7 @@ const possibleTypesMap = <String, Set<String>>{
     'MultisigSignature',
     'ZkLoginSignature',
     'PasskeySignature',
+    'MlDsa65Signature',
   },
   'TransactionArgument': {'GasCoin', 'Input', 'TxResult'},
   'TransactionInput': {
@@ -1958,6 +2292,7 @@ const possibleTypesMap = <String, Set<String>>{
     'ProgrammableTransaction',
     'ProgrammableSystemTransaction',
   },
+  'TransactionObject': {'ObjectChange', 'ConsensusObjectRead'},
   'UnchangedConsensusObject': {
     'ConsensusObjectRead',
     'MutateConsensusStreamEnded',

@@ -178,6 +178,24 @@ const FundsWithdrawal$json = {
       '10': 'allowance',
       '17': true
     },
+    {
+      '1': 'seized_from',
+      '3': 6,
+      '4': 1,
+      '5': 9,
+      '9': 5,
+      '10': 'seizedFrom',
+      '17': true
+    },
+    {
+      '1': 'seize_auth',
+      '3': 7,
+      '4': 1,
+      '5': 9,
+      '9': 6,
+      '10': 'seizeAuth',
+      '17': true
+    },
   ],
   '4': [FundsWithdrawal_Source$json],
   '8': [
@@ -186,6 +204,8 @@ const FundsWithdrawal$json = {
     {'1': '_source'},
     {'1': '_funder'},
     {'1': '_allowance'},
+    {'1': '_seized_from'},
+    {'1': '_seize_auth'},
   ],
 };
 
@@ -197,6 +217,7 @@ const FundsWithdrawal_Source$json = {
     {'1': 'SENDER', '2': 1},
     {'1': 'SPONSOR', '2': 2},
     {'1': 'SENDER_ALLOWANCE', '2': 3},
+    {'1': 'FROZEN_ADDRESS', '2': 4},
   ],
 };
 
@@ -205,7 +226,9 @@ final $typed_data.Uint8List fundsWithdrawalDescriptor = $convert.base64Decode(
     'Cg9GdW5kc1dpdGhkcmF3YWwSGwoGYW1vdW50GAEgASgESABSBmFtb3VudIgBARIgCgljb2luX3'
     'R5cGUYAiABKAlIAVIIY29pblR5cGWIAQESPwoGc291cmNlGAMgASgOMiIuc3VpLnJwYy52Mi5G'
     'dW5kc1dpdGhkcmF3YWwuU291cmNlSAJSBnNvdXJjZYgBARIbCgZmdW5kZXIYBCABKAlIA1IGZn'
-    'VuZGVyiAEBEiEKCWFsbG93YW5jZRgFIAEoCUgEUglhbGxvd2FuY2WIAQEiSwoGU291cmNlEhIK'
-    'DlNPVVJDRV9VTktOT1dOEAASCgoGU0VOREVSEAESCwoHU1BPTlNPUhACEhQKEFNFTkRFUl9BTE'
-    'xPV0FOQ0UQA0IJCgdfYW1vdW50QgwKCl9jb2luX3R5cGVCCQoHX3NvdXJjZUIJCgdfZnVuZGVy'
-    'QgwKCl9hbGxvd2FuY2U=');
+    'VuZGVyiAEBEiEKCWFsbG93YW5jZRgFIAEoCUgEUglhbGxvd2FuY2WIAQESJAoLc2VpemVkX2Zy'
+    'b20YBiABKAlIBVIKc2VpemVkRnJvbYgBARIiCgpzZWl6ZV9hdXRoGAcgASgJSAZSCXNlaXplQX'
+    'V0aIgBASJfCgZTb3VyY2USEgoOU09VUkNFX1VOS05PV04QABIKCgZTRU5ERVIQARILCgdTUE9O'
+    'U09SEAISFAoQU0VOREVSX0FMTE9XQU5DRRADEhIKDkZST1pFTl9BRERSRVNTEARCCQoHX2Ftb3'
+    'VudEIMCgpfY29pbl90eXBlQgkKB19zb3VyY2VCCQoHX2Z1bmRlckIMCgpfYWxsb3dhbmNlQg4K'
+    'DF9zZWl6ZWRfZnJvbUINCgtfc2VpemVfYXV0aA==');
